@@ -7,6 +7,7 @@ import Footer from '@/components/layout/Footer';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { AuthProvider } from '@/context/AuthContext';
+import AuthGuard from '@/components/layout/AuthGuard';
 
 export const metadata: Metadata = {
   title: 'Hiya Style AI',
@@ -31,9 +32,11 @@ export default function RootLayout({
           <WishlistProvider>
             <CartProvider>
               <Navbar />
-              <main className="flex-grow container mx-auto px-4 py-8">
-                {children}
-              </main>
+              <AuthGuard>
+                <main className="flex-grow container mx-auto px-4 py-8">
+                  {children}
+                </main>
+              </AuthGuard>
               <Footer />
               <Toaster />
             </CartProvider>
