@@ -1,3 +1,4 @@
+
 // This file is machine-generated - edit with care!
 
 'use server';
@@ -16,7 +17,7 @@ import {z} from 'genkit';
 const RecommendOutfitInputSchema = z.object({
   browsingHistory: z
     .string()
-    .describe('The user browsing history, including viewed items, categories, and brands.'),
+    .describe('The user browsing history, including viewed items and categories.'),
   stylePreferences: z.string().optional().describe('Optional user style preferences.'),
 });
 export type RecommendOutfitInput = z.infer<typeof RecommendOutfitInputSchema>;

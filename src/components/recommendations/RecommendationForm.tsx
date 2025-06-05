@@ -68,7 +68,7 @@ export default function RecommendationForm() {
                 id="browsingHistory"
                 value={browsingHistory}
                 onChange={(e) => setBrowsingHistory(e.target.value)}
-                placeholder="e.g., Viewed: floral tops, denim skirts. Categories: casual wear. Brands: ChicStyle"
+                placeholder="e.g., Viewed: floral tops, denim skirts. Categories: casual wear."
                 rows={4}
                 className="mt-2"
               />

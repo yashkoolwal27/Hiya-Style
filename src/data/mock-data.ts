@@ -2,7 +2,6 @@
 import type { Product } from '@/types';
 
 export const categories: string[] = ["Dresses", "Tops", "Bottoms", "Outerwear", "Accessories"];
-export const brands: string[] = ["ChicStyle", "UrbanVogue", "EleganceCo", "ModernWear", "ClassicThreads"];
 
 export const mockProducts: Product[] = [
   {
@@ -12,7 +11,6 @@ export const mockProducts: Product[] = [
     price: 79.99,
     images: ["https://placehold.co/600x800.png?text=Floral+Dress+1", "https://placehold.co/600x800.png?text=Floral+Dress+2", "https://placehold.co/600x800.png?text=Floral+Dress+3"],
     category: "Dresses",
-    brand: "EleganceCo",
     sizes: ["S", "M", "L", "XL"],
     colors: ["Red Floral", "Blue Floral", "Yellow Floral"],
     reviews: [
@@ -28,7 +26,6 @@ export const mockProducts: Product[] = [
     price: 24.99,
     images: ["https://placehold.co/600x800.png?text=Striped+Tee+1", "https://placehold.co/600x800.png?text=Striped+Tee+2"],
     category: "Tops",
-    brand: "UrbanVogue",
     sizes: ["XS", "S", "M", "L"],
     colors: ["Navy/White", "Red/White", "Black/White"],
     reviews: [
@@ -43,7 +40,6 @@ export const mockProducts: Product[] = [
     price: 59.99,
     images: ["https://placehold.co/600x800.png?text=Denim+Jeans+1", "https://placehold.co/600x800.png?text=Denim+Jeans+2"],
     category: "Bottoms",
-    brand: "ModernWear",
     sizes: ["26", "28", "30", "32", "34"],
     colors: ["Classic Blue", "Black", "Washed Grey"],
     reviews: [
@@ -59,7 +55,6 @@ export const mockProducts: Product[] = [
     price: 89.99,
     images: ["https://placehold.co/600x800.png?text=Bomber+Jacket+1", "https://placehold.co/600x800.png?text=Bomber+Jacket+2"],
     category: "Outerwear",
-    brand: "ChicStyle",
     sizes: ["S", "M", "L"],
     colors: ["Olive Green", "Black", "Navy Blue"],
     reviews: [],
@@ -72,7 +67,6 @@ export const mockProducts: Product[] = [
     price: 34.99,
     images: ["https://placehold.co/600x600.png?text=Silk+Scarf+1", "https://placehold.co/600x600.png?text=Silk+Scarf+2"],
     category: "Accessories",
-    brand: "EleganceCo",
     sizes: ["One Size"],
     colors: ["Abstract Multi", "Geometric Blue", "Floral Pink"],
     reviews: [
@@ -87,7 +81,6 @@ export const mockProducts: Product[] = [
     price: 45.50,
     images: ["https://placehold.co/600x800.png?text=Boho+Blouse+1", "https://placehold.co/600x800.png?text=Boho+Blouse+2"],
     category: "Tops",
-    brand: "UrbanVogue",
     sizes: ["S", "M", "L", "XL"],
     colors: ["Ivory", "Terracotta", "Dusty Blue"],
     reviews: [
@@ -102,7 +95,6 @@ export const mockProducts: Product[] = [
     price: 39.99,
     images: ["https://placehold.co/600x800.png?text=Tailored+Shorts+1"],
     category: "Bottoms",
-    brand: "ClassicThreads",
     sizes: ["XS", "S", "M", "L"],
     colors: ["Beige", "Black", "White"],
     reviews: [
@@ -117,7 +109,6 @@ export const mockProducts: Product[] = [
     price: 120.00,
     images: ["https://placehold.co/600x600.png?text=Crossbody+Bag+1", "https://placehold.co/600x600.png?text=Crossbody+Bag+2"],
     category: "Accessories",
-    brand: "ModernWear",
     sizes: ["One Size"],
     colors: ["Tan", "Black", "Burgundy"],
     reviews: [

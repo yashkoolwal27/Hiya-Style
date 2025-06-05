@@ -15,7 +15,6 @@ export interface Product {
   price: number;
   images: string[];
   category: string;
-  brand: string;
   sizes: string[];
   colors: string[];
   reviews: Review[];

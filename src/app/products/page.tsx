@@ -1,7 +1,7 @@
 
 // This is a server component by default
 import ProductCard from '@/components/products/ProductCard';
-import { mockProducts, categories, brands } from '@/data/mock-data';
+import { mockProducts, categories } from '@/data/mock-data';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -17,19 +17,16 @@ export default function ProductsPage({
   searchParams?: {
     query?: string;
     category?: string;
-    brand?: string;
     // Add other filter params like price_min, price_max, size, color
   };
 }) {
   const query = searchParams?.query || '';
   const selectedCategory = searchParams?.category || 'all';
-  const selectedBrand = searchParams?.brand || 'all';
 
   const filteredProducts = mockProducts.filter(product => {
     const matchesQuery = query ? product.name.toLowerCase().includes(query.toLowerCase()) || product.description.toLowerCase().includes(query.toLowerCase()) : true;
     const matchesCategory = selectedCategory !== 'all' ? product.category === selectedCategory : true;
-    const matchesBrand = selectedBrand !== 'all' ? product.brand === selectedBrand : true;
-    return matchesQuery && matchesCategory && matchesBrand;
+    return matchesQuery && matchesCategory;
   });
 
   return (
@@ -42,7 +39,7 @@ export default function ProductsPage({
       {/* Filters - This would ideally be a separate client component for interactivity */}
       <div className="bg-card p-4 rounded-lg shadow mb-8">
         <form method="GET" action="/products"> {/* Form submit reloads page with new searchParams */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-4 items-end">
             <div>
               <label htmlFor="search" className="block text-sm font-medium text-foreground mb-1">Search</label>
               <div className="relative">
@@ -59,18 +56,6 @@ export default function ProductsPage({
                 <SelectContent>
                   <SelectItem value="all">All Categories</SelectItem>
                   {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label htmlFor="brand" className="block text-sm font-medium text-foreground mb-1">Brand</label>
-              <Select name="brand" defaultValue={selectedBrand}>
-                <SelectTrigger id="brand">
-                  <SelectValue placeholder="Select brand" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Brands</SelectItem>
-                  {brands.map(brand => <SelectItem key={brand} value={brand}>{brand}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

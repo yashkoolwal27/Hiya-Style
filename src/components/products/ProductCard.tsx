@@ -23,12 +23,13 @@ export default function ProductCard({ product }: ProductCardProps) {
   const handleAddToCart = () => {
     if (product.sizes.length > 0 && product.colors.length > 0) {
       addToCart(product, 1, product.sizes[0], product.colors[0]); // Default to first size/color
-    } else {
-       toast({
-        title: "Cannot add to cart",
-        description: "Product details (size/color) missing. Please view product page.",
-        variant: "destructive",
-      });
+    } else if (product.sizes.length > 0) {
+      addToCart(product, 1, product.sizes[0], ''); // Default to first size if no colors
+    } else if (product.colors.length > 0) {
+      addToCart(product, 1, '', product.colors[0]); // Default to first color if no sizes
+    }
+    else {
+       addToCart(product, 1, '', ''); // No size/color needed
     }
   };
 
@@ -43,7 +44,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <Card className="overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col h-full">
       <CardHeader className="p-0">
-        <Link href={`/products/${product.id}`} className="block relative aspect-[3/4] w-full">
+        <Link href={`/products/${product.id}`} className="block relative aspect-[3/4] w-full group">
           <Image
             src={product.images[0]}
             alt={product.name}
@@ -52,7 +53,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             className="transition-transform duration-300 group-hover:scale-105"
             data-ai-hint={`${product.category} ${product.colors[0] || ''}`}
           />
-           <div className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center opacity-0 hover:opacity-100">
+           <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
              <Button variant="outline" size="sm" className="bg-background/80 text-foreground">
                <Eye className="mr-2 h-4 w-4" /> View Details
              </Button>
@@ -65,7 +66,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             {product.name}
           </Link>
         </CardTitle>
-        <p className="text-sm text-muted-foreground mb-2">{product.brand}</p>
+        <p className="text-sm text-muted-foreground mb-2">{product.category}</p>
         <p className="text-xl font-semibold text-primary">${product.price.toFixed(2)}</p>
       </CardContent>
       <CardFooter className="p-4 pt-0 flex gap-2">
