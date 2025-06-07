@@ -13,22 +13,49 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCap
 import Image from 'next/image';
 import Link from 'next/link';
 import { TrendingUp, Award, Package, UploadCloud, ListOrdered, Edit, Trash2, Search, ShieldCheck, Eye } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 
 // Mock Product Upload Form Component
 function ProductUploadForm() {
   const { toast } = useToast();
+  const [selectedImagePreview, setSelectedImagePreview] = useState<string | null>(null);
+  const [imageFileName, setImageFileName] = useState<string | null>(null);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setImageFileName(file.name);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setSelectedImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setSelectedImagePreview(null);
+      setImageFileName(null);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const name = formData.get('productName') as string;
+    
+    let toastDescription = `Product "${name}" would be uploaded.`;
+    if (imageFileName) {
+      toastDescription += ` Image "${imageFileName}" selected.`;
+    }
+    toastDescription += ` This is a mock action.`;
+    
     toast({
       title: "Product Upload (Mock)",
-      description: `Product "${name}" would be uploaded. This is a mock action.`,
+      description: toastDescription,
     });
     e.currentTarget.reset();
+    setSelectedImagePreview(null);
+    setImageFileName(null);
   };
 
   return (
@@ -66,9 +93,22 @@ function ProductUploadForm() {
         </Select>
       </div>
       <div>
-        <Label htmlFor="productImages">Images (URLs, comma-separated)</Label>
-        <Input id="productImages" name="productImages" type="text" placeholder="https://placehold.co/600x800.png, ..." />
+        <Label htmlFor="productImage">Product Image (JPG)</Label>
+        <Input id="productImage" name="productImage" type="file" accept="image/jpeg,image/jpg" onChange={handleImageChange} />
       </div>
+      {selectedImagePreview && (
+        <div className="mt-4">
+          <Label>Image Preview:</Label>
+          <Image 
+            src={selectedImagePreview} 
+            alt="Product image preview" 
+            width={200} 
+            height={200} 
+            className="rounded-md object-contain border mt-1" 
+            data-ai-hint="product preview"
+          />
+        </div>
+      )}
       <Button type="submit" className="w-full">
         <UploadCloud className="mr-2 h-4 w-4" /> Upload Product
       </Button>
@@ -256,4 +296,4 @@ export default function AdminPage() {
   );
 }
 
-  
+    
