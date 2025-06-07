@@ -18,6 +18,7 @@ export const mockProducts: Product[] = [
       { id: "r2", userId: "u2", userName: "Bob", rating: 4, comment: "Great fit and lovely pattern.", date: "2023-05-12" },
     ],
     stock: 25,
+    mockSalesCount: 150,
   },
   {
     id: "2",
@@ -32,6 +33,7 @@ export const mockProducts: Product[] = [
       { id: "r3", userId: "u3", userName: "Charlie", rating: 5, comment: "Super soft and fits perfectly.", date: "2023-06-01" },
     ],
     stock: 50,
+    mockSalesCount: 275,
   },
   {
     id: "3",
@@ -47,6 +49,7 @@ export const mockProducts: Product[] = [
       { id: "r5", userId: "u4", userName: "Diana", rating: 5, comment: "My new favorite jeans!", date: "2023-05-25" },
     ],
     stock: 30,
+    mockSalesCount: 180,
   },
   {
     id: "4",
@@ -59,6 +62,7 @@ export const mockProducts: Product[] = [
     colors: ["Olive Green", "Black", "Navy Blue"],
     reviews: [],
     stock: 15,
+    mockSalesCount: 95,
   },
   {
     id: "5",
@@ -73,6 +77,7 @@ export const mockProducts: Product[] = [
       { id: "r6", userId: "u2", userName: "Bob", rating: 5, comment: "Beautiful scarf, very soft.", date: "2023-06-05" },
     ],
     stock: 40,
+    mockSalesCount: 310,
   },
    {
     id: "6",
@@ -87,6 +92,7 @@ export const mockProducts: Product[] = [
         { id: "r7", userId: "u5", userName: "Eve", rating: 5, comment: "Love the embroidery details!", date: "2023-07-01" }
     ],
     stock: 22,
+    mockSalesCount: 120,
   },
   {
     id: "7",
@@ -101,6 +107,7 @@ export const mockProducts: Product[] = [
         { id: "r8", userId: "u6", userName: "Frank", rating: 4, comment: "Very comfortable and stylish.", date: "2023-07-05" }
     ],
     stock: 35,
+    mockSalesCount: 215,
   },
   {
     id: "8",
@@ -115,5 +122,6 @@ export const mockProducts: Product[] = [
         { id: "r9", userId: "u1", userName: "Alice", rating: 5, comment: "Perfect size and amazing quality.", date: "2023-07-10" }
     ],
     stock: 18,
+    mockSalesCount: 70,
   }
 ];

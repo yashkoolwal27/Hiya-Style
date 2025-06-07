@@ -19,6 +19,7 @@ export interface Product {
   colors: string[];
   reviews: Review[];
   stock: number;
+  mockSalesCount?: number; // Added for leaderboard
 }
 
 export interface CartItem extends Product {

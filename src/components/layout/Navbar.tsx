@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu } from 'lucide-react';
+import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -13,6 +13,7 @@ import * as React from 'react';
 const navLinks = [
   { href: '/products', label: 'Products', icon: <LayoutGrid size={20} /> },
   { href: '/recommendations', label: 'AI Stylist', icon: <Sparkles size={20} /> },
+  { href: '/leaderboard', label: 'Leaderboard', icon: <TrendingUp size={20} /> },
   { href: '/support', label: 'Support', icon: <LifeBuoy size={20} /> },
 ];
 

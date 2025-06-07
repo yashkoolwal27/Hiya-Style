@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 
 // Routes that require authentication
-const PROTECTED_ROUTES_EXACT = ['/cart', '/recommendations', '/account/wishlist', '/products'];
+const PROTECTED_ROUTES_EXACT = ['/cart', '/recommendations', '/account/wishlist', '/products', '/leaderboard'];
 const PROTECTED_ROUTES_STARTS_WITH = ['/products/']; // For product detail pages like /products/1
 
 export default function AuthGuard({ children }: { children: ReactNode }) {
