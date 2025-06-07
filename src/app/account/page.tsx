@@ -10,40 +10,17 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
-
-// Define a simple interface for mock orders
-interface MockOrder {
-  id: string;
-  date: string;
-  total: number;
-  items: { name: string; quantity: number }[];
-  status: string;
-}
+import type { MockAdminOrder } from '@/types'; // Import the order type
+import { allMockAdminOrders } from '@/data/mock-data'; // Import all mock orders
 
 export default function AccountPage() {
   const { user, logout } = useAuth();
   const [showLogin, setShowLogin] = React.useState(true);
 
-  // Mock order data for a logged-in user
-  const mockOrders: MockOrder[] = user ? [
-    {
-      id: 'ORD12345',
-      date: '2023-10-26',
-      total: 124.98,
-      items: [
-        { name: 'Elegant Floral Maxi Dress', quantity: 1 },
-        { name: 'Silk Scarf Print', quantity: 1 },
-      ],
-      status: 'Delivered',
-    },
-    {
-      id: 'ORD12346',
-      date: '2023-11-15',
-      total: 59.99,
-      items: [{ name: 'High-Waisted Denim Jeans', quantity: 1 }],
-      status: 'Shipped',
-    },
-  ] : [];
+  // Filter orders for the logged-in user
+  const userOrders: MockAdminOrder[] = user 
+    ? allMockAdminOrders.filter(order => order.customerEmail === user.email) 
+    : [];
 
 
   if (!user) {
@@ -107,18 +84,23 @@ export default function AccountPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {mockOrders.length > 0 ? (
+              {userOrders.length > 0 ? (
                 <div className="space-y-4">
-                  {mockOrders.map(order => (
+                  {userOrders.map(order => (
                     <Card key={order.id} className="bg-muted/20 p-4 rounded-md">
                       <div className="flex justify-between items-start">
                         <div>
                           <h3 className="font-semibold text-primary">Order #{order.id}</h3>
-                          <p className="text-sm text-muted-foreground">Date: {order.date}</p>
+                          <p className="text-sm text-muted-foreground">Date: {new Date(order.date).toLocaleDateString()}</p>
                         </div>
                         <div className="text-right">
                            <p className="font-semibold">${order.total.toFixed(2)}</p>
-                           <span className={`text-xs px-2 py-0.5 rounded-full ${order.status === 'Delivered' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                           <span className={`text-xs px-2 py-0.5 rounded-full ${
+                             order.status === 'Delivered' ? 'bg-green-100 text-green-700' : 
+                             order.status === 'Shipped' ? 'bg-blue-100 text-blue-700' :
+                             order.status === 'Pending' ? 'bg-yellow-100 text-yellow-700' :
+                             'bg-red-100 text-red-700' // Cancelled
+                            }`}>
                             {order.status}
                            </span>
                         </div>
