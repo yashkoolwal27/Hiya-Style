@@ -1,11 +1,8 @@
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
 import { Phone, Mail, MapPin, HelpCircle } from 'lucide-react';
+import SupportForm from "@/components/support/SupportForm";
 
 export default function SupportPage() {
   const faqs = [
@@ -19,7 +16,7 @@ export default function SupportPage() {
     },
     {
       question: "How does the AI Outfit Recommendation work?",
-      answer: "Our AI stylist analyzes your browsing history (viewed items, categories, brands) and any style preferences you provide to suggest clothing items that match your taste and create cohesive outfits."
+      answer: "Our AI stylist analyzes your browsing history (viewed items, categories) and any style preferences you provide to suggest clothing items that match your taste and create cohesive outfits."
     },
     {
       question: "What payment methods do you accept?",
@@ -97,29 +94,10 @@ export default function SupportPage() {
             <CardDescription>We'll get back to you as soon as possible.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); alert("Message sent (mock)!"); }}>
-              <div>
-                <Label htmlFor="name">Your Name</Label>
-                <Input id="name" type="text" placeholder="John Doe" required />
-              </div>
-              <div>
-                <Label htmlFor="email">Your Email</Label>
-                <Input id="email" type="email" placeholder="you@example.com" required />
-              </div>
-              <div>
-                <Label htmlFor="subject">Subject</Label>
-                <Input id="subject" type="text" placeholder="Order Inquiry" required />
-              </div>
-              <div>
-                <Label htmlFor="message">Message</Label>
-                <Textarea id="message" placeholder="How can we help you?" rows={5} required />
-              </div>
-              <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">Send Message</Button>
-            </form>
+            <SupportForm />
           </CardContent>
         </Card>
       </div>
     </div>
   );
 }
-
