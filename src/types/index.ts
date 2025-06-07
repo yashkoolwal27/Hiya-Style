@@ -19,7 +19,7 @@ export interface Product {
   colors: string[];
   reviews: Review[];
   stock: number;
-  mockSalesCount?: number; // Added for leaderboard
+  mockSalesCount?: number;
 }
 
 export interface CartItem extends Product {
@@ -35,5 +35,17 @@ export interface User {
   email: string;
   name: string;
   address?: string;
-  // Add more profile fields as needed
+  isAdmin?: boolean; // Added for admin identification
+}
+
+// Added for admin panel mock order display
+export interface MockAdminOrder {
+  id: string;
+  customerName: string; // Simulate different customers
+  customerEmail: string;
+  date: string;
+  total: number;
+  items: { name: string; quantity: number }[];
+  status: 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';
+  shippingAddress?: string;
 }

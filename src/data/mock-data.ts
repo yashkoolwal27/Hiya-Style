@@ -1,5 +1,5 @@
 
-import type { Product } from '@/types';
+import type { Product, MockAdminOrder } from '@/types';
 
 export const categories: string[] = ["Dresses", "Tops", "Bottoms", "Outerwear", "Accessories"];
 
@@ -123,5 +123,63 @@ export const mockProducts: Product[] = [
     ],
     stock: 18,
     mockSalesCount: 70,
+  }
+];
+
+export const allMockAdminOrders: MockAdminOrder[] = [
+  {
+    id: 'ORD001',
+    customerName: 'Alice Wonderland',
+    customerEmail: 'alice@example.com',
+    date: '2023-11-20',
+    total: 114.98,
+    items: [
+      { name: 'Elegant Floral Maxi Dress', quantity: 1 },
+      { name: 'Silk Scarf Print', quantity: 1 },
+    ],
+    status: 'Pending',
+    shippingAddress: '123 Main St, Anytown, USA',
+  },
+  {
+    id: 'ORD002',
+    customerName: 'Bob The Builder',
+    customerEmail: 'bob@example.com',
+    date: '2023-11-22',
+    total: 59.99,
+    items: [{ name: 'High-Waisted Denim Jeans', quantity: 1 }],
+    status: 'Shipped',
+    shippingAddress: '456 Oak Ave, Otherville, USA',
+  },
+  {
+    id: 'ORD003',
+    customerName: 'Charlie Brown',
+    customerEmail: 'charlie@example.com',
+    date: '2023-11-18',
+    total: 24.99,
+    items: [{ name: 'Casual Striped Tee', quantity: 1 }],
+    status: 'Delivered',
+    shippingAddress: '789 Pine Ln, Sometown, USA',
+  },
+  {
+    id: 'ORD004',
+    customerName: 'Diana Prince',
+    customerEmail: 'diana@example.com',
+    date: '2023-11-25',
+    total: 135.49,
+    items: [
+      { name: 'Bohemian Rhapsody Blouse', quantity: 1 },
+      { name: 'Leather Crossbody Bag', quantity: 1 },
+    ],
+    status: 'Pending',
+  },
+   {
+    id: 'ORD005',
+    customerName: 'Eve Harrington',
+    customerEmail: 'eve@example.com',
+    date: '2023-11-28',
+    total: 89.99,
+    items: [{ name: 'Lightweight Bomber Jacket', quantity: 1 }],
+    status: 'Cancelled',
+    shippingAddress: '101 Maple Dr, Anytown, USA',
   }
 ];
