@@ -8,14 +8,76 @@ import Link from 'next/link';
 import { Trash2, PlusCircle, MinusCircle, ShoppingBag, ArrowLeft } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Input } from '@/components/ui/input'; // For coupon code
+import { Input } from '@/components/ui/input';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { allMockAdminOrders, mockProducts } from '@/data/mock-data'; // Import for modification
+import type { MockAdminOrder } from '@/types';
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, clearCart } = useCart();
+  const { user } = useAuth();
+  const { toast } = useToast();
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const estimatedTax = subtotal * 0.08; // Example 8% tax
   const total = subtotal + estimatedTax;
+
+  const handleProceedToCheckout = () => {
+    if (!user) {
+      toast({
+        title: "Login Required",
+        description: "Please login to proceed to checkout.",
+        variant: "destructive",
+      });
+      // Optionally redirect to login, though AuthGuard should handle cart page access
+      return;
+    }
+
+    if (cart.length === 0) {
+      toast({
+        title: "Empty Cart",
+        description: "Your cart is empty. Add some products to checkout.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Create a new mock admin order
+    const newOrderId = `ORD${(allMockAdminOrders.length + 1).toString().padStart(3, '0')}-${Date.now().toString().slice(-4)}`;
+    const newOrder: MockAdminOrder = {
+      id: newOrderId,
+      customerName: user.name,
+      customerEmail: user.email,
+      date: new Date().toISOString().split('T')[0], // YYYY-MM-DD
+      total: total,
+      items: cart.map(item => ({ name: item.name, quantity: item.quantity })),
+      status: 'Pending',
+      shippingAddress: user.address || '123 Mockingbird Lane', // Placeholder if user has no address
+    };
+
+    // Add to global mock orders
+    allMockAdminOrders.push(newOrder);
+
+    // Update mockSalesCount for products
+    cart.forEach(cartItem => {
+      const productIndex = mockProducts.findIndex(p => p.id === cartItem.id);
+      if (productIndex > -1) {
+        mockProducts[productIndex].mockSalesCount = (mockProducts[productIndex].mockSalesCount || 0) + cartItem.quantity;
+      }
+    });
+
+    clearCart(); // Clear the user's cart
+
+    toast({
+      title: "Order Placed (Mock)",
+      description: `Your order #${newOrderId} has been submitted and is pending confirmation. It will appear in the admin panel and your account shortly.`,
+    });
+
+    // Optionally, could redirect to account page or a thank you page
+    // router.push('/account'); 
+  };
+
 
   if (cart.length === 0) {
     return (
@@ -121,7 +183,12 @@ export default function CartPage() {
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
-              <Button size="lg" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
+              <Button 
+                size="lg" 
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                onClick={handleProceedToCheckout}
+                disabled={!user || cart.length === 0}
+              >
                 Proceed to Checkout
               </Button>
               <Link href="/products" className="w-full">
@@ -134,3 +201,4 @@ export default function CartPage() {
     </div>
   );
 }
+
