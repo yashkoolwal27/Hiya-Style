@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import Image from 'next/image';
 import Link from 'next/link';
-import { TrendingUp, Award, Package, UploadCloud, ListOrdered, Edit, Trash2, Search } from 'lucide-react';
+import { TrendingUp, Award, Package, UploadCloud, ListOrdered, Edit, Trash2, Search, ShieldCheck, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -255,3 +255,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+  
