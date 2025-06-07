@@ -41,16 +41,31 @@ function ProductUploadForm() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const name = formData.get('productName') as string;
     
-    let toastDescription = `Product "${name}" would be uploaded.`;
+    const newProduct: Product = {
+      id: Date.now().toString(), // Simple unique ID for mock
+      name: formData.get('productName') as string,
+      description: formData.get('productDescription') as string,
+      price: parseFloat(formData.get('productPrice') as string) || 0,
+      stock: parseInt(formData.get('productStock') as string) || 0,
+      category: formData.get('productCategory') as string,
+      images: selectedImagePreview ? [selectedImagePreview] : [`https://placehold.co/600x800.png?text=${encodeURIComponent(formData.get('productName') as string)}`],
+      sizes: (formData.get('productSizes') as string)?.split(',').map(s => s.trim()).filter(s => s) || [],
+      colors: (formData.get('productColors') as string)?.split(',').map(c => c.trim()).filter(c => c) || [],
+      reviews: [], // New products start with no reviews
+      mockSalesCount: 0, // New products start with 0 sales
+    };
+
+    mockProducts.push(newProduct); // Add to the global mockProducts array
+    
+    let toastDescription = `Product "${newProduct.name}" has been added to the catalog (session only).`;
     if (imageFileName) {
-      toastDescription += ` Image "${imageFileName}" selected.`;
+      toastDescription += ` Image "${imageFileName}" was noted.`;
     }
-    toastDescription += ` This is a mock action.`;
+    toastDescription += ` You may need to refresh or re-navigate to the Products page to see it.`;
     
     toast({
-      title: "Product Upload (Mock)",
+      title: "Product Added (Mock)",
       description: toastDescription,
     });
     e.currentTarget.reset();
@@ -80,21 +95,29 @@ function ProductUploadForm() {
       </div>
       <div>
         <Label htmlFor="productCategory">Category</Label>
-        <Select name="productCategory" required>
+        <Select name="productCategory" defaultValue={mockProducts[0]?.category || "Dresses"} required>
           <SelectTrigger>
             <SelectValue placeholder="Select a category" />
           </SelectTrigger>
           <SelectContent>
-            {mockProducts.reduce((acc, p) => acc.includes(p.category) ? acc : [...acc, p.category], [] as string[]).map(cat => (
+            {Array.from(new Set(mockProducts.map(p => p.category))).map(cat => (
               <SelectItem key={cat} value={cat}>{cat}</SelectItem>
             ))}
              <SelectItem value="NewCollection">New Category</SelectItem>
           </SelectContent>
         </Select>
       </div>
+       <div>
+        <Label htmlFor="productSizes">Sizes (comma-separated)</Label>
+        <Input id="productSizes" name="productSizes" type="text" placeholder="e.g., S, M, L, XL" />
+      </div>
       <div>
-        <Label htmlFor="productImage">Product Image (JPG)</Label>
-        <Input id="productImage" name="productImage" type="file" accept="image/jpeg,image/jpg" onChange={handleImageChange} />
+        <Label htmlFor="productColors">Colors (comma-separated)</Label>
+        <Input id="productColors" name="productColors" type="text" placeholder="e.g., Red, Blue, Green" />
+      </div>
+      <div>
+        <Label htmlFor="productImageFile">Product Image (JPG)</Label>
+        <Input id="productImageFile" name="productImageFile" type="file" accept="image/jpeg,image/jpg" onChange={handleImageChange} />
       </div>
       {selectedImagePreview && (
         <div className="mt-4">
@@ -121,11 +144,14 @@ export default function AdminPage() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [orders, setOrders] = useState<MockAdminOrder[]>(allMockAdminOrders);
+  // Use a state for products if you need the admin page to react to product additions immediately
+  // For now, leaderboard will read from the mutated mockProducts directly.
+  // const [productsData, setProductsData] = useState<Product[]>(mockProducts);
 
-  const sortedProductsBySales = [...mockProducts]
+  const sortedProductsBySales = [...mockProducts] // Read from the potentially mutated mockProducts
     .filter(p => p.mockSalesCount && p.mockSalesCount > 0)
     .sort((a, b) => (b.mockSalesCount || 0) - (a.mockSalesCount || 0))
-    .slice(0, 10); // Top 10 for leaderboard
+    .slice(0, 10); 
 
   const handleOrderStatusChange = (orderId: string, newStatus: MockAdminOrder['status']) => {
     setOrders(prevOrders => prevOrders.map(order => 
@@ -160,7 +186,7 @@ export default function AdminPage() {
           <CardTitle className="text-2xl font-headline flex items-center">
             <TrendingUp className="mr-3 h-6 w-6 text-primary" /> Product Leaderboard (Top Sellers)
           </CardTitle>
-          <CardDescription>Most popular items based on mock sales data.</CardDescription>
+          <CardDescription>Most popular items based on mock sales data. Updates after product addition may require page refresh.</CardDescription>
         </CardHeader>
         <CardContent>
           {sortedProductsBySales.length === 0 ? (
@@ -295,5 +321,4 @@ export default function AdminPage() {
     </div>
   );
 }
-
     
