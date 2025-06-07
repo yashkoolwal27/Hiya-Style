@@ -1,27 +1,18 @@
 
-// This is a server component by default
+'use client'; // Make this a Client Component
+
 import ProductCard from '@/components/products/ProductCard';
 import { mockProducts, categories } from '@/data/mock-data';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { FilterIcon, SearchIcon } from 'lucide-react';
+import { useSearchParams } from 'next/navigation'; // Import useSearchParams
 
-// For now, filtering logic will be client-side if we make this a client component,
-// or passed via searchParams for server-side.
-// Keeping it simple: display all products. Advanced filtering is a future step.
-
-export default function ProductsPage({
-  searchParams,
-}: {
-  searchParams?: {
-    query?: string;
-    category?: string;
-    // Add other filter params like price_min, price_max, size, color
-  };
-}) {
-  const query = searchParams?.query || '';
-  const selectedCategory = searchParams?.category || 'all';
+export default function ProductsPage() {
+  const searchParams = useSearchParams(); // Use the hook
+  const query = searchParams.get('query') || '';
+  const selectedCategory = searchParams.get('category') || 'all';
 
   const filteredProducts = mockProducts.filter(product => {
     const matchesQuery = query ? product.name.toLowerCase().includes(query.toLowerCase()) || product.description.toLowerCase().includes(query.toLowerCase()) : true;
@@ -36,9 +27,8 @@ export default function ProductsPage({
         <p className="text-muted-foreground mt-2">Find your next favorite piece from our wide range of styles.</p>
       </header>
       
-      {/* Filters - This would ideally be a separate client component for interactivity */}
       <div className="bg-card p-4 rounded-lg shadow mb-8">
-        <form method="GET" action="/products"> {/* Form submit reloads page with new searchParams */}
+        <form method="GET" action="/products">
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-4 items-end">
             <div>
               <label htmlFor="search" className="block text-sm font-medium text-foreground mb-1">Search</label>

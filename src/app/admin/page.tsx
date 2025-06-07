@@ -62,7 +62,7 @@ function ProductUploadForm() {
     if (imageFileName) {
       toastDescription += ` Image "${imageFileName}" was noted.`;
     }
-    toastDescription += ` You may need to refresh or re-navigate to the Products page to see it.`;
+    toastDescription += ` You should now see it on the Products page (you might need to navigate there if not already).`;
     
     toast({
       title: "Product Added (Mock)",
