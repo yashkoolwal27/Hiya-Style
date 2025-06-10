@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
@@ -7,12 +6,9 @@ import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
-// Routes that require standard authentication
-const PROTECTED_ROUTES_EXACT = ['/cart', '/recommendations', '/account/wishlist', '/products'];
-const PROTECTED_ROUTES_STARTS_WITH = ['/products/']; 
-
-// Admin routes
-const ADMIN_ROUTES = ['/admin'];
+// Routes
+const ACCOUNT_PAGE_PATH = '/account';
+const ADMIN_ROUTES_PREFIXES = ['/admin']; // Handles /admin and any sub-routes like /admin/settings
 
 export default function AuthGuard({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -21,39 +17,46 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    const isAdminRoute = ADMIN_ROUTES.some(prefix => pathname.startsWith(prefix));
+    const isAccountPage = pathname === ACCOUNT_PAGE_PATH;
+    const isAdminRoute = ADMIN_ROUTES_PREFIXES.some(prefix => pathname.startsWith(prefix));
 
-    if (isAdminRoute) {
-      if (!user) {
-        router.push('/account');
-        return;
+    if (!user) { // User is NOT logged in
+      if (!isAccountPage) {
+        // If not logged in and not on the account page, redirect to account page
+        router.push(ACCOUNT_PAGE_PATH);
       }
-      if (!user.isAdmin) {
-        toast({
-          title: "Access Denied",
-          description: "You do not have permission to access this page.",
-          variant: "destructive",
-        });
-        router.push('/'); 
-        return;
+      // If on account page and not logged in, allow to stay (to login/signup)
+    } else { // User IS logged in
+      if (isAdminRoute) {
+        if (!user.isAdmin) {
+          // If logged in, on an admin route, but not an admin, show error and redirect to home
+          toast({
+            title: "Access Denied",
+            description: "You do not have permission to access this page.",
+            variant: "destructive",
+          });
+          router.push('/');
+        }
+        // If user is admin and on admin route, allow (AuthGuard will render children below)
       }
-    } else {
-      const isProtectedRouteExact = PROTECTED_ROUTES_EXACT.includes(pathname);
-      const isProtectedRouteStartsWith = PROTECTED_ROUTES_STARTS_WITH.some(prefix => pathname.startsWith(prefix) && pathname !== '/products');
-      const isActuallyProtected = isProtectedRouteExact || isProtectedRouteStartsWith;
-
-      if (!user && isActuallyProtected) {
-        router.push('/account');
-      }
+      // For any other route when logged in (including /account which becomes their dashboard), allow.
+      // If they are logged in and somehow on /account trying to see login (which AccountPage handles), it's fine.
     }
   }, [user, router, pathname, toast]);
-  
-  const isAdminRoute = ADMIN_ROUTES.some(prefix => pathname.startsWith(prefix));
-  if (isAdminRoute && user && !user.isAdmin) {
-    // If user is logged in but not admin and trying to access admin route, show nothing or loader until redirect.
+
+  // Prevent flash of content during redirection by returning null until redirection is complete
+  const isAccountPage = pathname === ACCOUNT_PAGE_PATH;
+  const isAdminRoute = ADMIN_ROUTES_PREFIXES.some(prefix => pathname.startsWith(prefix));
+
+  if (!user && !isAccountPage) {
+    // Not logged in AND not on the account page (meaning a redirect to /account is pending)
     return null; 
   }
 
+  if (user && !user.isAdmin && isAdminRoute) {
+    // Logged in, IS NOT an admin, BUT IS on an admin route (meaning a redirect to / is pending)
+    return null;
+  }
 
   return <>{children}</>;
 }
