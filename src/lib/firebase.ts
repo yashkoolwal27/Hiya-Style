@@ -3,6 +3,7 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getAuth } from "firebase/auth"; // Import getAuth
+import { getFirestore, doc, setDoc } from "firebase/firestore"; // Import Firestore
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
@@ -24,5 +25,7 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 // Conditionally initialize analytics if in browser environment
 const analytics = typeof window !== 'undefined' ? getAnalytics(app) : null;
 const auth = getAuth(app); // Initialize and export auth
+const db = getFirestore(app); // Initialize and export Firestore
 
-export { app, auth, analytics };
+export { app, auth, analytics, db };
+
