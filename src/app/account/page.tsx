@@ -2,26 +2,40 @@
 'use client';
 
 import { useAuth } from '@/context/AuthContext';
-import LoginForm from '@/components/auth/LoginForm';
-import SignupForm from '@/components/auth/SignupForm';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText } from 'lucide-react';
+import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
-import type { MockAdminOrder } from '@/types'; // Import the order type
-import { allMockAdminOrders } from '@/data/mock-data'; // Import all mock orders
+import type { MockAdminOrder } from '@/types';
+import { allMockAdminOrders } from '@/data/mock-data';
+
+// Define a simple SVG for Google Icon
+const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...props}>
+    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+  </svg>
+);
+
 
 export default function AccountPage() {
-  const { user, logout } = useAuth();
-  const [showLogin, setShowLogin] = React.useState(true);
+  const { user, logout, signInWithGoogle, loadingAuth } = useAuth();
 
-  // Filter orders for the logged-in user
-  const userOrders: MockAdminOrder[] = user 
-    ? allMockAdminOrders.filter(order => order.customerEmail === user.email) 
+  const userOrders: MockAdminOrder[] = user
+    ? allMockAdminOrders.filter(order => order.customerEmail === user.email)
     : [];
 
+  if (loadingAuth) {
+    return (
+      <div className="flex justify-center items-center py-12 min-h-[calc(100vh-200px)]">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -30,16 +44,16 @@ export default function AccountPage() {
           <CardHeader className="text-center">
             <UserCircle className="mx-auto h-16 w-16 text-primary mb-4" />
             <CardTitle className="text-3xl font-headline">
-              {showLogin ? 'Welcome Back!' : 'Create Your Account'}
+              Access Your Account
             </CardTitle>
             <CardDescription>
-              {showLogin ? 'Login to access your account and orders.' : 'Sign up to enjoy personalized shopping.'}
+              Sign in with Google to manage your profile, orders, and more.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            {showLogin ? <LoginForm /> : <SignupForm />}
-            <Button variant="link" onClick={() => setShowLogin(!showLogin)} className="mt-4 w-full">
-              {showLogin ? "Don't have an account? Sign Up" : "Already have an account? Login"}
+          <CardContent className="flex flex-col items-center">
+            <Button onClick={signInWithGoogle} variant="outline" size="lg" className="w-full max-w-xs">
+              <GoogleIcon className="mr-2" />
+              Sign in with Google
             </Button>
           </CardContent>
         </Card>
@@ -52,7 +66,7 @@ export default function AccountPage() {
       <header className="flex flex-col sm:flex-row justify-between items-center gap-4 pb-6 border-b">
         <div>
           <h1 className="text-4xl font-headline font-semibold text-primary">My Account</h1>
-          <p className="text-muted-foreground mt-1">Welcome back, {user.name}!</p>
+          <p className="text-muted-foreground mt-1">Welcome back, {user.name || user.email}!</p>
         </div>
         <Button variant="outline" onClick={logout}>
           <LogOut className="mr-2 h-4 w-4" /> Logout
@@ -64,13 +78,13 @@ export default function AccountPage() {
           <Card className="shadow-lg">
             <CardContent className="p-6 text-center">
               <Avatar className="h-24 w-24 mx-auto mb-4 ring-2 ring-primary ring-offset-2">
-                <AvatarImage src={`https://placehold.co/200x200.png?text=${user.name.charAt(0)}`} alt={user.name} data-ai-hint="profile avatar"/>
-                <AvatarFallback>{user.name.charAt(0).toUpperCase()}</AvatarFallback>
+                <AvatarImage src={user.photoURL || `https://placehold.co/200x200.png?text=${(user.name || user.email).charAt(0)}`} alt={user.name || user.email} data-ai-hint="profile avatar"/>
+                <AvatarFallback>{(user.name || user.email).charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
-              <h2 className="text-2xl font-headline font-medium">{user.name}</h2>
+              <h2 className="text-2xl font-headline font-medium">{user.name || 'User'}</h2>
               <p className="text-muted-foreground">{user.email}</p>
               <Button variant="outline" size="sm" className="mt-4">
-                <Edit3 className="mr-2 h-4 w-4" /> Edit Profile
+                <Edit3 className="mr-2 h-4 w-4" /> Edit Profile (Mock)
               </Button>
             </CardContent>
           </Card>
@@ -96,7 +110,7 @@ export default function AccountPage() {
                         <div className="text-right">
                            <p className="font-semibold">${order.total.toFixed(2)}</p>
                            <span className={`text-xs px-2 py-0.5 rounded-full ${
-                             order.status === 'Delivered' ? 'bg-green-100 text-green-700' : 
+                             order.status === 'Delivered' ? 'bg-green-100 text-green-700' :
                              order.status === 'Shipped' ? 'bg-blue-100 text-blue-700' :
                              order.status === 'Pending' ? 'bg-yellow-100 text-yellow-700' :
                              'bg-red-100 text-red-700' // Cancelled
@@ -114,7 +128,7 @@ export default function AccountPage() {
                         </ul>
                       </div>
                        <Button variant="outline" size="sm" className="mt-3">
-                        <FileText className="mr-2 h-4 w-4" /> View Details
+                        <FileText className="mr-2 h-4 w-4" /> View Details (Mock)
                       </Button>
                     </Card>
                   ))}
@@ -141,7 +155,7 @@ export default function AccountPage() {
               </Link>
             </CardContent>
           </Card>
-          
+
           <Card className="shadow-lg">
             <CardHeader>
               <CardTitle className="text-xl font-headline flex items-center">
@@ -150,7 +164,7 @@ export default function AccountPage() {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">Manage your addresses, payment methods, and preferences.</p>
-               <Button variant="link" className="mt-2 px-0 text-primary">Manage Settings</Button>
+               <Button variant="link" className="mt-2 px-0 text-primary">Manage Settings (Mock)</Button>
             </CardContent>
           </Card>
         </div>

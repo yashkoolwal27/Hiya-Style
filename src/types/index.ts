@@ -31,17 +31,17 @@ export interface CartItem extends Product {
 export interface WishlistItem extends Product {}
 
 export interface User {
-  id: string;
+  id: string; // Firebase UID
   email: string;
   name: string;
   address?: string;
-  isAdmin?: boolean; // Added for admin identification
+  isAdmin?: boolean;
+  photoURL?: string | null; // Added for Google profile picture
 }
 
-// Added for admin panel mock order display
 export interface MockAdminOrder {
   id: string;
-  customerName: string; // Simulate different customers
+  customerName: string;
   customerEmail: string;
   date: string;
   total: number;
