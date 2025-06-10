@@ -3,15 +3,18 @@
 
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText, Loader2 } from 'lucide-react';
+import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText, Loader2, Mail, KeyRound, User } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import type { MockAdminOrder } from '@/types';
 import { allMockAdminOrders } from '@/data/mock-data';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-// Define a simple SVG for Google Icon
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" width="20" height="20" {...props}>
     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -21,13 +24,32 @@ const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+const FacebookIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...props} fill="currentColor">
+    <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3l-.5 3h-2.5v6.8c4.56-.93 8-4.96 8-9.8z"/>
+  </svg>
+);
+
 
 export default function AccountPage() {
-  const { user, logout, signInWithGoogle, loadingAuth } = useAuth();
+  const { user, logout, signInWithGoogle, signInWithFacebook, signInWithEmail, signUpWithEmail, loadingAuth } = useAuth();
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [name, setName] = React.useState(''); // For signup
 
   const userOrders: MockAdminOrder[] = user
     ? allMockAdminOrders.filter(order => order.customerEmail === user.email)
     : [];
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await signInWithEmail(email, password);
+  };
+
+  const handleEmailSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await signUpWithEmail(email, password, name);
+  };
 
   if (loadingAuth) {
     return (
@@ -44,23 +66,74 @@ export default function AccountPage() {
           <CardHeader className="text-center">
             <UserCircle className="mx-auto h-16 w-16 text-primary mb-4" />
             <CardTitle className="text-3xl font-headline">
-              Access Your Account
+              Welcome to Hiya Style AI
             </CardTitle>
             <CardDescription>
-              Sign in with Google to manage your profile, orders, and more.
+              Sign in or create an account to continue.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col items-center">
-            <Button onClick={signInWithGoogle} variant="outline" size="lg" className="w-full max-w-xs">
-              <GoogleIcon className="mr-2" />
-              Sign in with Google
-            </Button>
+          <CardContent>
+            <Tabs defaultValue="signin" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="signin">Sign In</TabsTrigger>
+                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+              </TabsList>
+              <TabsContent value="signin" className="space-y-4 pt-4">
+                <form onSubmit={handleEmailLogin} className="space-y-4">
+                  <div>
+                    <Label htmlFor="email-login">Email</Label>
+                    <Input id="email-login" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                  </div>
+                  <div>
+                    <Label htmlFor="password-login">Password</Label>
+                    <Input id="password-login" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  </div>
+                  <Button type="submit" className="w-full">
+                    <Mail className="mr-2 h-4 w-4" /> Sign In with Email
+                  </Button>
+                </form>
+              </TabsContent>
+              <TabsContent value="signup" className="space-y-4 pt-4">
+                <form onSubmit={handleEmailSignup} className="space-y-4">
+                  <div>
+                    <Label htmlFor="name-signup">Full Name</Label>
+                    <Input id="name-signup" type="text" placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} required />
+                  </div>
+                  <div>
+                    <Label htmlFor="email-signup">Email</Label>
+                    <Input id="email-signup" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                  </div>
+                  <div>
+                    <Label htmlFor="password-signup">Password</Label>
+                    <Input id="password-signup" type="password" placeholder="Create a password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  </div>
+                  <Button type="submit" className="w-full">
+                    <User className="mr-2 h-4 w-4" /> Create Account
+                  </Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+            
+            <Separator className="my-6" />
+
+            <div className="space-y-3">
+              <Button onClick={signInWithGoogle} variant="outline" size="lg" className="w-full">
+                <GoogleIcon className="mr-2" /> Sign in with Google
+              </Button>
+              <Button onClick={signInWithFacebook} variant="outline" size="lg" className="w-full text-[#1877F2] border-[#1877F2] hover:bg-[#1877F2]/10">
+                <FacebookIcon className="mr-2" /> Sign in with Facebook
+              </Button>
+              <p className="text-xs text-muted-foreground text-center mt-2">
+                Facebook Sign-In requires configuration in your Firebase console.
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
     );
   }
 
+  // Logged-in user view
   return (
     <div className="space-y-8">
       <header className="flex flex-col sm:flex-row justify-between items-center gap-4 pb-6 border-b">
