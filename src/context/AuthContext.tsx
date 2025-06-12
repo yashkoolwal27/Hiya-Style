@@ -7,13 +7,13 @@ import { useToast } from "@/hooks/use-toast";
 import { auth, db } from '@/lib/firebase';
 import { 
   GoogleAuthProvider,
-  FacebookAuthProvider, // Added
+  FacebookAuthProvider,
   signInWithPopup, 
   signOut, 
   onAuthStateChanged,
-  createUserWithEmailAndPassword, // Added
-  signInWithEmailAndPassword, // Added
-  updateProfile, // Added
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
   type User as FirebaseUser 
 } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
@@ -21,9 +21,9 @@ import { doc, setDoc } from "firebase/firestore";
 interface AuthContextType {
   user: User | null;
   signInWithGoogle: () => Promise<void>;
-  signInWithFacebook: () => Promise<void>; // Added
-  signInWithEmail: (email: string, password: string) => Promise<void>; // Added
-  signUpWithEmail: (email: string, password: string, name: string) => Promise<void>; // Added
+  signInWithFacebook: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signUpWithEmail: (email: string, password: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
   loadingAuth: boolean;
 }
@@ -39,7 +39,7 @@ const saveUserToFirestore = async (firebaseUser: FirebaseUser) => {
     await setDoc(userRef, {
       uid: firebaseUser.uid,
       email: firebaseUser.email,
-      name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User', // Fallback for name
+      name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
       photoURL: firebaseUser.photoURL,
     }, { merge: true });
   } catch (error) {
@@ -54,10 +54,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
+      setLoadingAuth(true); // Ensure loadingAuth is true at the start of processing
       if (firebaseUser) {
-        // Ensure profile data is as up-to-date as possible before saving to Firestore
-        // This helps if updateProfile was just called in a signup flow.
-        await firebaseUser.reload(); 
+        // It's good practice to reload the user to get the latest profile,
+        // especially if updateProfile might have just been called (e.g., during signup).
+        try {
+          await firebaseUser.reload();
+        } catch (reloadError) {
+          // Non-critical error, log it but proceed. User object might be slightly stale.
+          console.warn("Firebase user reload failed:", reloadError);
+        }
+        
         const refreshedFirebaseUser = auth.currentUser; // Get the potentially updated user
 
         if (refreshedFirebaseUser) {
@@ -72,7 +79,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             };
             setUser(appUser);
         } else {
-             setUser(null); // Should not happen if firebaseUser is not null, but good for safety
+             setUser(null); 
         }
       } else {
         setUser(null);
@@ -110,14 +117,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       setLoadingAuth(true);
       const result = await signInWithPopup(auth, provider);
-      // onAuthStateChanged will handle user state update and Firestore save
       toast({ title: "Sign-In Successful", description: `Welcome, ${result.user.displayName || result.user.email}!` });
-       if (result.user.email?.toLowerCase() === ADMIN_EMAIL) { // Check for admin after Facebook login too
+       if (result.user.email?.toLowerCase() === ADMIN_EMAIL) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
     } catch (error: any)      {
       console.error("Facebook Sign-In Error:", error);
-      // Handle specific errors like account-exists-with-different-credential
       if (error.code === 'auth/account-exists-with-different-credential') {
         toast({
           title: "Sign-In Error",
@@ -140,16 +145,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       setLoadingAuth(true);
       const result = await signInWithEmailAndPassword(auth, email, password);
-      // onAuthStateChanged will handle user state update and Firestore save
       toast({ title: "Sign-In Successful", description: `Welcome back, ${result.user.displayName || result.user.email}!` });
       if (result.user.email?.toLowerCase() === ADMIN_EMAIL) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
     } catch (error: any) {
-      console.error("Email Sign-In Error:", error);
+      console.error("Email Sign-In Error:", error); // Logs detailed error for devs
+      let userFriendlyMessage = "An unexpected error occurred. Please try again.";
+      
+      if (typeof error.code === 'string') {
+        switch (error.code) {
+          case 'auth/invalid-credential':
+          case 'auth/user-not-found':
+          case 'auth/wrong-password':
+            userFriendlyMessage = "Invalid email or password. Please check your credentials and try again.";
+            break;
+          case 'auth/user-disabled':
+            userFriendlyMessage = "This account has been disabled. Please contact support.";
+            break;
+          case 'auth/invalid-email':
+            userFriendlyMessage = "The email address format is not valid. Please check and try again.";
+            break;
+          default:
+            // For other Firebase errors, use Firebase's message if it's not too technical,
+            // otherwise, our generic message is a safe fallback.
+            userFriendlyMessage = error.message || "An unknown error occurred during sign-in.";
+        }
+      }
+      
       toast({
         title: "Sign-In Error",
-        description: error.message || "Invalid email or password. Please try again.",
+        description: userFriendlyMessage,
         variant: "destructive",
       });
     } finally {
@@ -161,17 +187,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       setLoadingAuth(true);
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      // Update Firebase Auth profile with the name
       if (userCredential.user) {
         await updateProfile(userCredential.user, { displayName: name });
+        // Reload the user to ensure onAuthStateChanged gets the latest profile (including displayName)
+        await userCredential.user.reload(); 
       }
-      // onAuthStateChanged will pick up the new user (with displayName) and save to Firestore.
+      // onAuthStateChanged will now pick up the new user with displayName and save to Firestore.
       toast({ title: "Sign-Up Successful", description: `Welcome, ${name}! Your account has been created.` });
     } catch (error: any) {
       console.error("Email Sign-Up Error:", error);
+      let userFriendlyMessage = "Could not create account. Please try again.";
+       if (typeof error.code === 'string') {
+        switch (error.code) {
+          case 'auth/email-already-in-use':
+            userFriendlyMessage = "This email address is already in use by another account.";
+            break;
+          case 'auth/invalid-email':
+            userFriendlyMessage = "The email address format is not valid. Please check and try again.";
+            break;
+          case 'auth/weak-password':
+            userFriendlyMessage = "The password is too weak. It should be at least 6 characters.";
+            break;
+          default:
+            userFriendlyMessage = error.message || "An unknown error occurred during sign-up.";
+        }
+      }
       toast({
         title: "Sign-Up Error",
-        description: error.message || "Could not create account. Please try again.",
+        description: userFriendlyMessage,
         variant: "destructive",
       });
     } finally {
@@ -182,7 +225,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = async () => {
     try {
       await signOut(auth);
-      setUser(null); // onAuthStateChanged will also set user to null
+      setUser(null); 
       toast({ title: "Logged Out", description: "You have been successfully logged out." });
     } catch (error: any) {
       console.error("Sign Out Error:", error);
@@ -208,3 +251,4 @@ export const useAuth = () => {
   }
   return context;
 };
+
