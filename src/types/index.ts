@@ -36,7 +36,8 @@ export interface User {
   name: string;
   address?: string;
   isAdmin?: boolean;
-  photoURL?: string | null; // Added for Google profile picture
+  photoURL?: string | null;
+  emailVerified?: boolean; // Added for email verification status
 }
 
 export interface MockAdminOrder {

@@ -14,6 +14,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
+  sendEmailVerification, // Import sendEmailVerification
   type User as FirebaseUser 
 } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
@@ -41,6 +42,7 @@ const saveUserToFirestore = async (firebaseUser: FirebaseUser) => {
       email: firebaseUser.email,
       name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
       photoURL: firebaseUser.photoURL,
+      emailVerified: firebaseUser.emailVerified, // Store email verification status
     }, { merge: true });
   } catch (error) {
     console.error("Error saving user to Firestore:", error);
@@ -54,18 +56,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
-      setLoadingAuth(true); // Ensure loadingAuth is true at the start of processing
+      setLoadingAuth(true);
       if (firebaseUser) {
-        // It's good practice to reload the user to get the latest profile,
-        // especially if updateProfile might have just been called (e.g., during signup).
         try {
           await firebaseUser.reload();
         } catch (reloadError) {
-          // Non-critical error, log it but proceed. User object might be slightly stale.
           console.warn("Firebase user reload failed:", reloadError);
         }
         
-        const refreshedFirebaseUser = auth.currentUser; // Get the potentially updated user
+        const refreshedFirebaseUser = auth.currentUser;
 
         if (refreshedFirebaseUser) {
             await saveUserToFirestore(refreshedFirebaseUser);
@@ -76,6 +75,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               name: refreshedFirebaseUser.displayName || refreshedFirebaseUser.email?.split('@')[0] || 'User',
               isAdmin,
               photoURL: refreshedFirebaseUser.photoURL,
+              emailVerified: refreshedFirebaseUser.emailVerified,
             };
             setUser(appUser);
         } else {
@@ -95,7 +95,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       setLoadingAuth(true);
       const result = await signInWithPopup(auth, provider);
-      // onAuthStateChanged will handle user state update and Firestore save
       toast({ title: "Sign-In Successful", description: `Welcome, ${result.user.displayName || result.user.email}!` });
       if (result.user.email?.toLowerCase() === ADMIN_EMAIL) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
@@ -108,7 +107,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         variant: "destructive",
       });
     } finally {
-      setLoadingAuth(false);
+      // onAuthStateChanged will handle user state update, Firestore save and setLoadingAuth(false)
     }
   };
 
@@ -137,7 +136,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
       }
     } finally {
-      setLoadingAuth(false);
+      // onAuthStateChanged will handle user state update, Firestore save and setLoadingAuth(false)
     }
   };
 
@@ -150,7 +149,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
     } catch (error: any) {
-      console.error("Email Sign-In Error:", error); // Logs detailed error for devs
+      console.error("Email Sign-In Error:", error);
       let userFriendlyMessage = "An unexpected error occurred. Please try again.";
       
       if (typeof error.code === 'string') {
@@ -167,8 +166,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             userFriendlyMessage = "The email address format is not valid. Please check and try again.";
             break;
           default:
-            // For other Firebase errors, use Firebase's message if it's not too technical,
-            // otherwise, our generic message is a safe fallback.
             userFriendlyMessage = error.message || "An unknown error occurred during sign-in.";
         }
       }
@@ -179,7 +176,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         variant: "destructive",
       });
     } finally {
-      setLoadingAuth(false);
+      // onAuthStateChanged will handle user state update, Firestore save and setLoadingAuth(false)
     }
   };
 
@@ -189,11 +186,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       if (userCredential.user) {
         await updateProfile(userCredential.user, { displayName: name });
-        // Reload the user to ensure onAuthStateChanged gets the latest profile (including displayName)
+        await sendEmailVerification(userCredential.user); // Send verification email
         await userCredential.user.reload(); 
       }
-      // onAuthStateChanged will now pick up the new user with displayName and save to Firestore.
-      toast({ title: "Sign-Up Successful", description: `Welcome, ${name}! Your account has been created.` });
+      toast({ 
+        title: "Sign-Up Successful!", 
+        description: `Welcome, ${name}! A verification email has been sent to ${email}. Please check your inbox.`,
+        duration: 10000 // Longer duration for this important message
+      });
     } catch (error: any) {
       console.error("Email Sign-Up Error:", error);
       let userFriendlyMessage = "Could not create account. Please try again.";
@@ -218,7 +218,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         variant: "destructive",
       });
     } finally {
-      setLoadingAuth(false);
+       // onAuthStateChanged will handle user state update, Firestore save and setLoadingAuth(false)
     }
   };
 
@@ -251,4 +251,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
