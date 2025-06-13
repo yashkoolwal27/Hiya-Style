@@ -30,9 +30,8 @@ export default function Navbar() {
   let navLinksToDisplay;
 
   if (user?.isAdmin) {
-    // Admin: Show base links (excluding support) + admin link
-    navLinksToDisplay = baseNavLinksRaw.filter(link => link.href !== '/support');
-    navLinksToDisplay.push(adminSpecificLink);
+    // Admin: Show only Admin Panel link in the main nav. Other admin links are in the admin sidebar.
+    navLinksToDisplay = [adminSpecificLink];
   } else {
     // Non-admin or guest: Show all base links
     navLinksToDisplay = baseNavLinksRaw;
@@ -117,6 +116,15 @@ export default function Navbar() {
                         {link.label}
                       </Link>
                     ))}
+                    {/* Add account/cart/wishlist to mobile for logged out users or non-admins */}
+                    {!user?.isAdmin && (
+                      <>
+                        <hr className="my-2"/>
+                        <Link href="/account/wishlist" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><Heart/> Wishlist</Link>
+                        <Link href="/cart" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><ShoppingCart/> Cart</Link>
+                        <Link href="/account" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><UserCircle/> Account</Link>
+                      </>
+                    )}
                   </nav>
                 </div>
               </SheetContent>
@@ -127,4 +135,3 @@ export default function Navbar() {
     </header>
   );
 }
-
