@@ -25,7 +25,7 @@ function ProductUploadForm() {
   const [thumbnailPreviews, setThumbnailPreviews] = useState<string[]>([]);
   const [imageFileName, setImageFileName] = useState<string | null>(null);
 
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
 
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL"];
@@ -50,6 +50,14 @@ function ProductUploadForm() {
     }
   };
 
+  const handleSizeSelection = (size: string) => {
+    setSelectedSizes(prevSizes =>
+      prevSizes.includes(size)
+        ? prevSizes.filter(s => s !== size)
+        : [...prevSizes, size]
+    );
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -69,7 +77,7 @@ function ProductUploadForm() {
       stock: parseInt(formData.get('productStock') as string) || 0,
       category: formData.get('productCategory') as string,
       images: imagesToSave,
-      sizes: selectedSize ? [selectedSize] : (formData.get('productSizesOld') as string)?.split(',').map(s => s.trim()).filter(s => s) || [],
+      sizes: selectedSizes,
       colors: (formData.get('productColors') as string)?.split(',').map(c => c.trim()).filter(c => c) || [],
       reviews: [], 
       mockSalesCount: 0, 
@@ -89,7 +97,7 @@ function ProductUploadForm() {
     setMainImagePreview(null);
     setThumbnailPreviews([]);
     setImageFileName(null);
-    setSelectedSize(null);
+    setSelectedSizes([]);
     setSelectedGender(null);
   };
 
@@ -125,7 +133,7 @@ function ProductUploadForm() {
             <CardContent className="space-y-4">
               <div>
                 <Label htmlFor="productName" className="font-medium">Name Product</Label>
-                <Input id="productName" name="productName" type="text" placeholder="e.g., Puffer Jacket With Pocket Detail" required className="mt-1" />
+                <Input id="productName" name="productName" type="text" placeholder="e.g., Summer Dress, Winter Coat, Casual T-Shirt..." required className="mt-1" />
               </div>
               <div>
                 <Label htmlFor="productDescription" className="font-medium">Description Product</Label>
@@ -140,14 +148,14 @@ function ProductUploadForm() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div>
-                <Label className="mb-2 block font-medium">Size <span className="text-sm text-muted-foreground font-normal">(Pick Available Size)</span></Label>
+                <Label className="mb-2 block font-medium">Size <span className="text-sm text-muted-foreground font-normal">(Pick Available Sizes)</span></Label>
                 <div className="flex flex-wrap gap-2">
                   {predefinedSizes.map(size => (
                     <Button
                       key={size}
                       type="button"
-                      variant={selectedSize === size ? "default" : "outline"}
-                      onClick={() => setSelectedSize(size)}
+                      variant={selectedSizes.includes(size) ? "default" : "outline"}
+                      onClick={() => handleSizeSelection(size)}
                       className="min-w-[45px] h-10"
                     >
                       {size}
@@ -166,7 +174,6 @@ function ProductUploadForm() {
                   ))}
                 </RadioGroup>
               </div>
-              <Input type="hidden" name="productSizesOld" /> {/* For legacy data or if no button size is selected */}
             </CardContent>
           </Card>
           
@@ -292,7 +299,7 @@ function ProductUploadForm() {
   );
 }
 
-const categories = ["Dresses", "Tops", "Bottoms", "Outerwear", "Accessories", "Footwear", "NewCollection"]; // Make sure this is defined if used in category select
+const categories = ["Dresses", "Tops", "Bottoms", "Outerwear", "Accessories", "NewCollection"]; // Make sure this is defined if used in category select
 
 export default function AdminPage() {
   const { toast } = useToast();
@@ -466,4 +473,6 @@ export default function AdminPage() {
     </div>
   );
 }
+    
+
     
