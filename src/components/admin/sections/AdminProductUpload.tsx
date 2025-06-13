@@ -24,13 +24,16 @@ const clothingTypes = [
   "Denim Shorts", "Hooded Sweatshirt", "Silk Camisole", "Trench Coat", "Yoga Pants",
   "Maxi Dress", "Cropped Top", "High-Waisted Pants", "Bomber Jacket", "Cardigan",
   "Jumpsuit", "Peplum Top", "Culottes", "Parka", "Blazer", "Sundress", "Tank Top",
-  "Cargo Pants", "Tweed Jacket", "V-Neck Sweater"
+  "Cargo Pants", "Tweed Jacket", "V-Neck Sweater", "Overall", "Romper", "Shift Dress", "Sheath Dress",
+  "Pea Coat", "Anorak", "Windbreaker", "Tracksuit", "Polo Shirt", "Henley Shirt", "Flannel Shirt",
+  "Chinos", "Corduroys", "Capri Pants", "Leggings", "Jeggings", "Sweatpants", "Cargo Shorts",
+  "Bermuda Shorts", "Pleated Skirt", "Pencil Skirt", "A-Line Skirt", "Wrap Skirt", "Sarong"
 ];
 
 const predefinedColorsList = [
   "Red", "Blue", "Green", "Black", "White", "Yellow", "Purple", "Orange", "Pink", 
   "Brown", "Gray", "Beige", "Navy", "Maroon", "Teal", "Olive", "Silver", "Gold",
-  "Charcoal", "Ivory", "Cream", "Khaki", "Burgundy", "Lavender", "Turquoise"
+  "Charcoal", "Ivory", "Cream", "Khaki", "Burgundy", "Lavender", "Turquoise", "Mustard", "Coral"
 ];
 
 
@@ -41,9 +44,9 @@ export default function AdminProductUpload() {
   const [imageFileName, setImageFileName] = useState<string | null>(null);
 
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
-  const [selectedProductColor, setSelectedProductColor] = useState<string>('');
-
+  
 
   const [productName, setProductName] = useState<string>('');
   const [productDescription, setProductDescription] = useState<string>('');
@@ -54,10 +57,7 @@ export default function AdminProductUpload() {
     if (clothingTypes.length > 0 && !productName) {
       setProductName(clothingTypes[0]);
     }
-    if (predefinedColorsList.length > 0 && !selectedProductColor) {
-      setSelectedProductColor(predefinedColorsList[0]);
-    }
-  }, [productName, selectedProductColor]);
+  }, [productName]);
 
 
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL"];
@@ -85,6 +85,14 @@ export default function AdminProductUpload() {
       prevSizes.includes(size)
         ? prevSizes.filter(s => s !== size)
         : [...prevSizes, size]
+    );
+  };
+
+  const handleColorSelection = (color: string) => {
+    setSelectedColors(prevColors =>
+      prevColors.includes(color)
+        ? prevColors.filter(c => c !== color)
+        : [...prevColors, color]
     );
   };
 
@@ -125,8 +133,8 @@ export default function AdminProductUpload() {
       toast({ title: "Submission Error", description: "Product name is required.", variant: "destructive"});
       return;
     }
-    if (!selectedProductColor && predefinedColorsList.length > 0) {
-       toast({ title: "Submission Error", description: "Product color is required.", variant: "destructive"});
+    if (selectedColors.length === 0 && predefinedColorsList.length > 0) {
+       toast({ title: "Submission Error", description: "At least one product color is required.", variant: "destructive"});
       return;
     }
 
@@ -140,7 +148,7 @@ export default function AdminProductUpload() {
       category: productCategory,
       images: imagesToSave,
       sizes: selectedSizes,
-      colors: selectedProductColor ? [selectedProductColor] : [], // Store selected color in an array
+      colors: selectedColors, 
       reviews: [], 
       mockSalesCount: 0, 
     };
@@ -161,7 +169,7 @@ export default function AdminProductUpload() {
     setProductName(clothingTypes.length > 0 ? clothingTypes[0] : ''); 
     setProductDescription(''); 
     setProductCategory(predefinedCategories[0] || ''); 
-    setSelectedProductColor(predefinedColorsList.length > 0 ? predefinedColorsList[0] : '');
+    setSelectedColors([]);
     setMainImagePreview(null);
     setThumbnailPreviews([]);
     setImageFileName(null);
@@ -210,7 +218,7 @@ export default function AdminProductUpload() {
                       required
                     >
                       <SelectTrigger id="productNameSelect" className="mt-1">
-                        <SelectValue placeholder="Select a product type" />
+                        <SelectValue placeholder="Select or type a product name" />
                       </SelectTrigger>
                       <SelectContent>
                         {clothingTypes.map(type => (
@@ -274,22 +282,21 @@ export default function AdminProductUpload() {
                     </div>
                   </div>
                   <div>
-                    <Label htmlFor="productColorSelect" className="font-medium">Color</Label>
-                    <Select
-                      name="productColorSelect"
-                      value={selectedProductColor}
-                      onValueChange={setSelectedProductColor}
-                      required
-                    >
-                      <SelectTrigger id="productColorSelect" className="mt-1">
-                        <SelectValue placeholder="Select a color" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {predefinedColorsList.map(color => (
-                          <SelectItem key={color} value={color}>{color}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label className="mb-2 block font-medium">Colors <span className="text-sm text-muted-foreground font-normal">(Select all applicable colors)</span></Label>
+                     <div className="flex flex-wrap gap-2">
+                      {predefinedColorsList.map(color => (
+                        <Button
+                          key={color}
+                          type="button"
+                          variant={selectedColors.includes(color) ? "default" : "outline"}
+                          onClick={() => handleColorSelection(color)}
+                          className="h-10 px-4"
+                        >
+                          <span className="w-3 h-3 rounded-full mr-2 border border-foreground/20" style={{ backgroundColor: color.split(' ')[0].toLowerCase() }}></span>
+                          {color}
+                        </Button>
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <Label className="mb-2 block font-medium">Gender <span className="text-sm text-muted-foreground font-normal">(Pick Available Gender)</span></Label>
@@ -361,7 +368,7 @@ export default function AdminProductUpload() {
                   <div className="grid grid-cols-4 gap-2">
                     {thumbnailPreviews.map((src, index) => (
                       <div key={index} className="aspect-square bg-muted rounded-md flex items-center justify-center overflow-hidden border hover:border-primary cursor-pointer" onClick={() => setMainImagePreview(src)}>
-                        <Image src={src} alt={`Thumbnail ${index + 1}`} width={80} height={80} className="object-contain" data-ai-hint="product thumbnail" />
+                        <Image src={src} alt={`Thumbnail ${index + 1}`} width={80} height={80} className="object-contain" data-ai-hint="product thumbnail"/>
                       </div>
                     ))}
                     {[...Array(Math.max(0, 4 - thumbnailPreviews.length))].map((_, index) => {
@@ -428,4 +435,4 @@ export default function AdminProductUpload() {
     </Card>
   );
 }
-
+    

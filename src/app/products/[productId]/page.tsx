@@ -32,7 +32,7 @@ export default function ProductDetailPage({ params }: { params: { productId: str
     if (foundProduct) {
       setProduct(foundProduct);
       if (foundProduct.sizes.length > 0) setSelectedSize(foundProduct.sizes[0]);
-      if (foundProduct.colors.length > 0) setSelectedColor(foundProduct.colors[0]);
+      if (foundProduct.colors.length > 0) setSelectedColor(foundProduct.colors[0]); // Default to the first color
     }
   }, [params.productId]);
 
@@ -56,9 +56,10 @@ export default function ProductDetailPage({ params }: { params: { productId: str
       toast({ title: "Selection Missing", description: "Please select a size.", variant: "destructive" });
       return;
     }
+    // selectedColor will default to product.colors[0] if available and not changed by user
     if (!selectedColor && product.colors.length > 0) {
-      toast({ title: "Selection Missing", description: "Please select a color.", variant: "destructive" });
-      return;
+        toast({ title: "Selection Missing", description: "Please select a color.", variant: "destructive" });
+        return;
     }
     addToCart(product, quantity, selectedSize, selectedColor);
   };
@@ -149,7 +150,7 @@ export default function ProductDetailPage({ params }: { params: { productId: str
 
             {product.colors.length > 0 && (
               <div className="mb-6">
-                <h3 className="text-sm font-medium text-foreground mb-2">Color: <span className="font-bold">{selectedColor}</span></h3>
+                <h3 className="text-sm font-medium text-foreground mb-2">Color: <span className="font-bold">{selectedColor || product.colors[0]}</span></h3>
                 <div className="flex flex-wrap gap-2">
                   {product.colors.map(color => (
                     <Button 
@@ -157,7 +158,7 @@ export default function ProductDetailPage({ params }: { params: { productId: str
                       variant={selectedColor === color ? 'default' : 'outline'} 
                       onClick={() => setSelectedColor(color)}
                       className={`rounded-full h-10 w-10 p-0 border-2 ${selectedColor === color ? 'border-primary ring-2 ring-primary ring-offset-2' : 'border-gray-300'}`}
-                      style={{ backgroundColor: color.split(' ')[0].toLowerCase() }} // Basic color parsing
+                      style={{ backgroundColor: color.split(' ')[0].toLowerCase() }} 
                       aria-label={`Select color ${color}`}
                     >
                       {selectedColor === color && <CheckCircle className="h-5 w-5 text-primary-foreground/70"/>}
@@ -241,3 +242,4 @@ export default function ProductDetailPage({ params }: { params: { productId: str
     </div>
   );
 }
+    
