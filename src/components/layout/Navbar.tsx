@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu, ShieldCheck } from 'lucide-react'; // Removed TrendingUp, Added ShieldCheck for Admin
+import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -10,12 +10,13 @@ import { useWishlist } from '@/context/WishlistContext';
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import * as React from 'react';
 
-const mainNavLinks = [
+const baseNavLinksRaw = [
   { href: '/products', label: 'Products', icon: <LayoutGrid size={20} /> },
   { href: '/recommendations', label: 'AI Stylist', icon: <Sparkles size={20} /> },
-  // { href: '/leaderboard', label: 'Leaderboard', icon: <TrendingUp size={20} /> }, // Removed from public nav
   { href: '/support', label: 'Support', icon: <LifeBuoy size={20} /> },
 ];
+
+const adminSpecificLink = { href: '/admin', label: 'Admin Panel', icon: <ShieldCheck size={20} /> };
 
 export default function Navbar() {
   const { cart } = useCart();
@@ -26,9 +27,16 @@ export default function Navbar() {
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalWishlistItems = wishlist.length;
 
-  const navLinksToDisplay = user?.isAdmin 
-    ? [...mainNavLinks, { href: '/admin', label: 'Admin Panel', icon: <ShieldCheck size={20} /> }]
-    : mainNavLinks;
+  let navLinksToDisplay;
+
+  if (user?.isAdmin) {
+    // Admin: Show base links (excluding support) + admin link
+    navLinksToDisplay = baseNavLinksRaw.filter(link => link.href !== '/support');
+    navLinksToDisplay.push(adminSpecificLink);
+  } else {
+    // Non-admin or guest: Show all base links
+    navLinksToDisplay = baseNavLinksRaw;
+  }
 
   return (
     <header className="bg-card shadow-md sticky top-0 z-50">
@@ -119,3 +127,4 @@ export default function Navbar() {
     </header>
   );
 }
+
