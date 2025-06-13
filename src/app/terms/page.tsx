@@ -9,7 +9,7 @@ export default function TermsPage() {
         <FileText className="mx-auto h-16 w-16 text-primary mb-4" />
         <h1 className="text-4xl md:text-5xl font-headline font-bold text-primary">Terms of Service</h1>
         <p className="text-lg text-foreground/80 mt-2 max-w-2xl mx-auto">
-          Please read these terms carefully before using Hiya Style AI.
+          Please read these terms carefully before using Hiya Style.
         </p>
       </header>
 
@@ -18,7 +18,7 @@ export default function TermsPage() {
           <CardTitle className="text-2xl font-headline">1. Acceptance of Terms</CardTitle>
         </CardHeader>
         <CardContent className="text-foreground/70 space-y-3 leading-relaxed">
-          <p>By accessing or using the Hiya Style AI website and services (collectively, the "Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to all of these Terms, do not use the Service.</p>
+          <p>By accessing or using the Hiya Style website and services (collectively, the "Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to all of these Terms, do not use the Service.</p>
         </CardContent>
       </Card>
 
@@ -27,7 +27,7 @@ export default function TermsPage() {
           <CardTitle className="text-2xl font-headline">2. Use of the Service</CardTitle>
         </CardHeader>
         <CardContent className="text-foreground/70 space-y-3 leading-relaxed">
-          <p>Hiya Style AI grants you a limited, non-exclusive, non-transferable, and revocable license to use the Service for your personal, non-commercial use, subject to these Terms.</p>
+          <p>Hiya Style grants you a limited, non-exclusive, non-transferable, and revocable license to use the Service for your personal, non-commercial use, subject to these Terms.</p>
           <p>You agree not to use the Service for any unlawful purpose or in any way that interrupts, damages, or impairs the service.</p>
           <p><strong>User Accounts:</strong> To access certain features, you may need to create an account. You are responsible for maintaining the confidentiality of your account information and for all activities that occur under your account.</p>
         </CardContent>
@@ -38,7 +38,7 @@ export default function TermsPage() {
           <CardTitle className="text-2xl font-headline">3. AI Recommendations</CardTitle>
         </CardHeader>
         <CardContent className="text-foreground/70 space-y-3 leading-relaxed">
-          <p>The AI outfit recommendations provided by the Service are for informational and suggestive purposes only. Hiya Style AI does not guarantee the suitability or availability of recommended items. Your reliance on such information is at your own risk.</p>
+          <p>The AI outfit recommendations provided by the Service are for informational and suggestive purposes only. Hiya Style does not guarantee the suitability or availability of recommended items. Your reliance on such information is at your own risk.</p>
         </CardContent>
       </Card>
 
@@ -56,7 +56,7 @@ export default function TermsPage() {
           <CardTitle className="text-2xl font-headline">5. Intellectual Property</CardTitle>
         </CardHeader>
         <CardContent className="text-foreground/70 space-y-3 leading-relaxed">
-          <p>All content on the Service, including text, graphics, logos, images, and software, is the property of Hiya Style AI or its licensors and is protected by copyright and other intellectual property laws.</p>
+          <p>All content on the Service, including text, graphics, logos, images, and software, is the property of Hiya Style or its licensors and is protected by copyright and other intellectual property laws.</p>
         </CardContent>
       </Card>
 
@@ -65,7 +65,7 @@ export default function TermsPage() {
           <CardTitle className="text-2xl font-headline">6. Limitation of Liability</CardTitle>
         </CardHeader>
         <CardContent className="text-foreground/70 space-y-3 leading-relaxed">
-          <p>To the fullest extent permitted by law, Hiya Style AI shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, or any loss of data, use, goodwill, or other intangible losses, resulting from your access to or use of or inability to access or use the Service.</p>
+          <p>To the fullest extent permitted by law, Hiya Style shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, or any loss of data, use, goodwill, or other intangible losses, resulting from your access to or use of or inability to access or use the Service.</p>
         </CardContent>
       </Card>
       
@@ -74,7 +74,7 @@ export default function TermsPage() {
           <CardTitle className="text-2xl font-headline">7. Changes to Terms</CardTitle>
         </CardHeader>
         <CardContent className="text-foreground/70 space-y-3 leading-relaxed">
-          <p>Hiya Style AI reserves the right to modify these Terms at any time. We will provide notice of significant changes. Your continued use of the Service after such changes constitutes your acceptance of the new Terms.</p>
+          <p>Hiya Style reserves the right to modify these Terms at any time. We will provide notice of significant changes. Your continued use of the Service after such changes constitutes your acceptance of the new Terms.</p>
         </CardContent>
       </Card>
 
@@ -90,3 +90,4 @@ export default function TermsPage() {
     </div>
   );
 }
+

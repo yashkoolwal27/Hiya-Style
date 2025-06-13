@@ -13,9 +13,9 @@ import * as React from 'react';
 const baseNavLinksRaw = [
   { href: '/products', label: 'Products', icon: <LayoutGrid size={20} /> },
   { href: '/recommendations', label: 'AI Stylist', icon: <Sparkles size={20} /> },
-  { href: '/support', label: 'Support', icon: <LifeBuoy size={20} /> },
 ];
 
+const supportLinkRaw = { href: '/support', label: 'Support', icon: <LifeBuoy size={20} /> };
 const adminSpecificLink = { href: '/admin', label: 'Admin Panel', icon: <ShieldCheck size={20} /> };
 
 export default function Navbar() {
@@ -27,21 +27,22 @@ export default function Navbar() {
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalWishlistItems = wishlist.length;
 
-  let navLinksToDisplay;
+  let navLinksToDisplay = [...baseNavLinksRaw];
 
   if (user?.isAdmin) {
-    // Admin: Show only Admin Panel link in the main nav. Other admin links are in the admin sidebar.
+    // Admin: Show only Admin Panel link in the main nav.
     navLinksToDisplay = [adminSpecificLink];
   } else {
-    // Non-admin or guest: Show all base links
-    navLinksToDisplay = baseNavLinksRaw;
+    // Non-admin or guest: Show base links + support link
+    navLinksToDisplay = [...baseNavLinksRaw, supportLinkRaw];
   }
+
 
   return (
     <header className="bg-card shadow-md sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3 flex items-center justify-between">
         <Link href="/" className="text-2xl font-headline text-primary hover:text-accent transition-colors">
-          Hiya Style AI
+          Hiya Style
         </Link>
 
         {/* Desktop Navigation */}
@@ -102,7 +103,7 @@ export default function Navbar() {
               <SheetContent side="right" className="w-[250px] sm:w-[300px] bg-card">
                 <div className="p-6">
                   <Link href="/" className="text-2xl font-headline text-primary mb-6 block" onClick={() => setIsMobileMenuOpen(false)}>
-                    Hiya Style AI
+                    Hiya Style
                   </Link>
                   <nav className="flex flex-col space-y-4">
                     {navLinksToDisplay.map((link) => (
@@ -135,3 +136,4 @@ export default function Navbar() {
     </header>
   );
 }
+

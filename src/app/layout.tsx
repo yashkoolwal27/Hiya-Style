@@ -10,8 +10,8 @@ import { AuthProvider } from '@/context/AuthContext';
 import AuthGuard from '@/components/layout/AuthGuard';
 
 export const metadata: Metadata = {
-  title: 'Hiya Style AI',
-  description: 'Your personal AI fashion stylist and shopping destination.',
+  title: 'Hiya Style',
+  description: 'Your personal fashion stylist and shopping destination.',
 };
 
 export default function RootLayout({
@@ -46,3 +46,4 @@ export default function RootLayout({
     </html>
   );
 }
+

@@ -14,7 +14,7 @@ export default function Footer() {
           <Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
         </div>
         <p className="text-sm">
-          &copy; {currentYear} Hiya Style AI. All rights reserved.
+          &copy; {currentYear} Hiya Style. All rights reserved.
         </p>
         <p className="text-xs mt-2">
           Designed with <span className="text-accent">♥</span> for fashion lovers.
@@ -25,7 +25,8 @@ export default function Footer() {
 }
 
 // Placeholder pages for footer links to avoid 404s
-export function AboutPage() { return <div className="container mx-auto p-4"><h1 className="text-2xl font-headline">About Us</h1><p>Information about Hiya Style AI.</p></div>; }
+export function AboutPage() { return <div className="container mx-auto p-4"><h1 className="text-2xl font-headline">About Us</h1><p>Information about Hiya Style.</p></div>; }
 export function TermsPage() { return <div className="container mx-auto p-4"><h1 className="text-2xl font-headline">Terms of Service</h1><p>Our terms and conditions.</p></div>; }
 export function PrivacyPage() { return <div className="container mx-auto p-4"><h1 className="text-2xl font-headline">Privacy Policy</h1><p>How we handle your data.</p></div>; }
+
 

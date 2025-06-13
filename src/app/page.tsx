@@ -21,7 +21,7 @@ export default function HomePage() {
             Discover Your Unique Style
           </h1>
           <p className="text-lg md:text-xl text-foreground/80 mb-8 max-w-2xl mx-auto">
-            Explore the latest trends and get personalized outfit recommendations from Hiya, your AI Style Assistant.
+            Explore the latest trends and get personalized outfit recommendations from Hiya, your Style Assistant.
           </p>
           <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
             <Link href="/products" passHref>
@@ -39,23 +39,25 @@ export default function HomePage() {
       </section>
 
       {/* Featured Products Section */}
-      <section>
-        <h2 className="text-3xl font-headline font-semibold text-center mb-8">Featured Products</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {featuredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-        <div className="text-center mt-8">
-          <Link href="/products" passHref>
-            <Button variant="outline" size="lg">View All Products</Button>
-          </Link>
-        </div>
-      </section>
+      {featuredProducts.length > 0 && (
+        <section>
+          <h2 className="text-3xl font-headline font-semibold text-center mb-8">Featured Products</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+          <div className="text-center mt-8">
+            <Link href="/products" passHref>
+              <Button variant="outline" size="lg">View All Products</Button>
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Why Choose Hiya Section */}
       <section className="bg-card p-8 rounded-lg shadow-lg">
-        <h2 className="text-3xl font-headline font-semibold text-center mb-8">Why Hiya Style AI?</h2>
+        <h2 className="text-3xl font-headline font-semibold text-center mb-8">Why Hiya Style?</h2>
         <div className="grid md:grid-cols-3 gap-8 text-center">
           <div className="p-4">
             <Sparkles className="h-12 w-12 text-primary mx-auto mb-4" />
@@ -135,3 +137,4 @@ function TruckIcon(props: React.SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+

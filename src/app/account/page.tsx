@@ -77,7 +77,7 @@ export default function AccountPage() {
           <CardHeader className="text-center">
             <UserCircle className="mx-auto h-16 w-16 text-primary mb-4" />
             <CardTitle className="text-3xl font-headline">
-              Welcome to Hiya Style AI
+              Welcome to Hiya Style
             </CardTitle>
             <CardDescription>
               Sign in or create an account to continue.
@@ -264,3 +264,4 @@ export default function AccountPage() {
     </div>
   );
 }
+
