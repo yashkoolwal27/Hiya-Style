@@ -21,8 +21,18 @@ const clothingTypes = [
   "Summer Dress", "Winter Coat", "Casual T-Shirt", "Formal Blouse", "Skinny Jeans", 
   "Puffer Jacket", "Midi Skirt", "Leather Jacket", "Knit Sweater", "Tailored Trousers", 
   "Evening Gown", "Bohemian Top", "Athletic Leggings", "Business Suit", "Beach Cover-up",
-  "Denim Shorts", "Hooded Sweatshirt", "Silk Camisole", "Trench Coat", "Yoga Pants"
+  "Denim Shorts", "Hooded Sweatshirt", "Silk Camisole", "Trench Coat", "Yoga Pants",
+  "Maxi Dress", "Cropped Top", "High-Waisted Pants", "Bomber Jacket", "Cardigan",
+  "Jumpsuit", "Peplum Top", "Culottes", "Parka", "Blazer", "Sundress", "Tank Top",
+  "Cargo Pants", "Tweed Jacket", "V-Neck Sweater"
 ];
+
+const predefinedColorsList = [
+  "Red", "Blue", "Green", "Black", "White", "Yellow", "Purple", "Orange", "Pink", 
+  "Brown", "Gray", "Beige", "Navy", "Maroon", "Teal", "Olive", "Silver", "Gold",
+  "Charcoal", "Ivory", "Cream", "Khaki", "Burgundy", "Lavender", "Turquoise"
+];
+
 
 export default function AdminProductUpload() {
   const { toast } = useToast();
@@ -32,18 +42,22 @@ export default function AdminProductUpload() {
 
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
+  const [selectedProductColor, setSelectedProductColor] = useState<string>('');
+
 
   const [productName, setProductName] = useState<string>('');
   const [productDescription, setProductDescription] = useState<string>('');
-  const [productCategory, setProductCategory] = useState<string>(mockProducts[0]?.category || predefinedCategories[0]);
+  const [productCategory, setProductCategory] = useState<string>(predefinedCategories[0] || '');
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
 
   useEffect(() => {
-    // Set initial product name if clothingTypes is not empty
     if (clothingTypes.length > 0 && !productName) {
       setProductName(clothingTypes[0]);
     }
-  }, [productName]);
+    if (predefinedColorsList.length > 0 && !selectedProductColor) {
+      setSelectedProductColor(predefinedColorsList[0]);
+    }
+  }, [productName, selectedProductColor]);
 
 
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL"];
@@ -111,6 +125,11 @@ export default function AdminProductUpload() {
       toast({ title: "Submission Error", description: "Product name is required.", variant: "destructive"});
       return;
     }
+    if (!selectedProductColor && predefinedColorsList.length > 0) {
+       toast({ title: "Submission Error", description: "Product color is required.", variant: "destructive"});
+      return;
+    }
+
 
     const newProduct: Product = {
       id: Date.now().toString(), 
@@ -121,7 +140,7 @@ export default function AdminProductUpload() {
       category: productCategory,
       images: imagesToSave,
       sizes: selectedSizes,
-      colors: (formData.get('productColors') as string)?.split(',').map(c => c.trim()).filter(c => c) || [],
+      colors: selectedProductColor ? [selectedProductColor] : [], // Store selected color in an array
       reviews: [], 
       mockSalesCount: 0, 
     };
@@ -138,16 +157,16 @@ export default function AdminProductUpload() {
       description: `Product "${newProduct.name}" has been added.`,
     });
 
-    // Reset form fields carefully
-    e.currentTarget.reset(); // Resets native form elements
-    setProductName(clothingTypes.length > 0 ? clothingTypes[0] : ''); // Reset dropdown state
-    setProductDescription(''); // Reset description state
-    setProductCategory(mockProducts[0]?.category || predefinedCategories[0]); // Reset category state
+    e.currentTarget.reset(); 
+    setProductName(clothingTypes.length > 0 ? clothingTypes[0] : ''); 
+    setProductDescription(''); 
+    setProductCategory(predefinedCategories[0] || ''); 
+    setSelectedProductColor(predefinedColorsList.length > 0 ? predefinedColorsList[0] : '');
     setMainImagePreview(null);
     setThumbnailPreviews([]);
     setImageFileName(null);
     setSelectedSizes([]);
-    setSelectedGender(null); // Reset gender state
+    setSelectedGender(null); 
   };
 
   const handleSaveDraft = () => {
@@ -222,7 +241,7 @@ export default function AdminProductUpload() {
                     <Textarea 
                       id="productDescription" 
                       name="productDescription" 
-                      placeholder="Cropped puffer jacket made of technical fabric. High neck and long sleeves..." 
+                      placeholder="e.g., Cropped puffer jacket made of technical fabric. High neck and long sleeves..." 
                       rows={5} 
                       required 
                       className="mt-1"
@@ -235,7 +254,7 @@ export default function AdminProductUpload() {
 
               <Card className="shadow-md">
                 <CardHeader>
-                  <CardTitle className="text-xl font-headline">Size & Gender</CardTitle>
+                  <CardTitle className="text-xl font-headline">Details</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div>
@@ -253,6 +272,24 @@ export default function AdminProductUpload() {
                         </Button>
                       ))}
                     </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="productColorSelect" className="font-medium">Color</Label>
+                    <Select
+                      name="productColorSelect"
+                      value={selectedProductColor}
+                      onValueChange={setSelectedProductColor}
+                      required
+                    >
+                      <SelectTrigger id="productColorSelect" className="mt-1">
+                        <SelectValue placeholder="Select a color" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {predefinedColorsList.map(color => (
+                          <SelectItem key={color} value={color}>{color}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
                     <Label className="mb-2 block font-medium">Gender <span className="text-sm text-muted-foreground font-normal">(Pick Available Gender)</span></Label>
@@ -301,11 +338,6 @@ export default function AdminProductUpload() {
                   </div>
                 </CardContent>
               </Card>
-              
-              <div>
-                  <Label htmlFor="productColors">Colors (comma-separated, e.g., Red,Blue,Green)</Label>
-                  <Input id="productColors" name="productColors" type="text" placeholder="e.g., Midnight Black, Forest Green" className="mt-1"/>
-              </div>
             </div>
 
             <div className="lg:col-span-1 space-y-6">
@@ -378,7 +410,7 @@ export default function AdminProductUpload() {
                         <SelectValue placeholder="Select a category" />
                       </SelectTrigger>
                       <SelectContent>
-                        {Array.from(new Set(mockProducts.map(p => p.category).concat(predefinedCategories))).map(cat => (
+                        {Array.from(new Set(mockProducts.map(p => p.category).concat(predefinedCategories))).filter(cat => cat).map(cat => (
                           <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                         ))}
                       </SelectContent>
