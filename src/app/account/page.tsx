@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText, Loader2, Mail, KeyRound, User } from 'lucide-react';
+import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText, Loader2, Mail, KeyRound, User, Send } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import type { MockAdminOrder } from '@/types';
@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from '@/hooks/use-toast';
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" width="20" height="20" {...props}>
@@ -33,9 +34,20 @@ const FacebookIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 export default function AccountPage() {
   const { user, logout, signInWithGoogle, signInWithFacebook, signInWithEmail, signUpWithEmail, loadingAuth } = useAuth();
-  const [email, setEmail] = React.useState('');
-  const [password, setPassword] = React.useState('');
-  const [name, setName] = React.useState(''); // For signup
+  const { toast } = useToast();
+
+  // Login form states
+  const [loginEmail, setLoginEmail] = React.useState('');
+  const [loginPassword, setLoginPassword] = React.useState('');
+
+  // Signup form states
+  const [signupFullName, setSignupFullName] = React.useState('');
+  const [signupEmail, setSignupEmail] = React.useState('');
+  const [signupPassword, setSignupPassword] = React.useState('');
+  const [signupOtp, setSignupOtp] = React.useState('');
+  
+  const [otpSent, setOtpSent] = React.useState(false);
+  const [otpVerified, setOtpVerified] = React.useState(false);
 
   const userOrders: MockAdminOrder[] = user
     ? allMockAdminOrders.filter(order => order.customerEmail === user.email)
@@ -43,12 +55,45 @@ export default function AccountPage() {
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    await signInWithEmail(email, password);
+    await signInWithEmail(loginEmail, loginPassword);
+  };
+
+  const handleSendOtp = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (!signupEmail) {
+      toast({ title: "Email Required", description: "Please enter your email address to send OTP.", variant: "destructive" });
+      return;
+    }
+    // Mock OTP sending
+    setOtpSent(true);
+    toast({ title: "OTP Sent (Mock)", description: `A mock OTP has been "sent" to ${signupEmail}. Check console for a mock code (e.g., 123456).` });
+    console.log(`Mock OTP for ${signupEmail}: 123456 (This is a mock, no email actually sent)`);
+  };
+
+  const handleVerifyOtp = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (signupOtp === "123456") { // Mock OTP check
+      setOtpVerified(true);
+      toast({ title: "OTP Verified (Mock)", description: "Mock OTP has been successfully verified." });
+    } else {
+      toast({ title: "Invalid OTP (Mock)", description: "The entered OTP is incorrect. Please try again.", variant: "destructive" });
+    }
   };
 
   const handleEmailSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    await signUpWithEmail(email, password, name);
+    if (!otpVerified) {
+      toast({ title: "OTP Verification Required", description: "Please verify your email with OTP before creating an account.", variant: "destructive" });
+      return;
+    }
+    await signUpWithEmail(signupEmail, signupPassword, signupFullName);
+    // Reset signup form states after attempting signup
+    setSignupFullName('');
+    setSignupEmail('');
+    setSignupPassword('');
+    setSignupOtp('');
+    setOtpSent(false);
+    setOtpVerified(false);
   };
 
   if (loadingAuth) {
@@ -82,11 +127,11 @@ export default function AccountPage() {
                 <form onSubmit={handleEmailLogin} className="space-y-4">
                   <div>
                     <Label htmlFor="email-login">Email</Label>
-                    <Input id="email-login" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                    <Input id="email-login" type="email" placeholder="you@example.com" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
                   </div>
                   <div>
                     <Label htmlFor="password-login">Password</Label>
-                    <Input id="password-login" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                    <Input id="password-login" type="password" placeholder="••••••••" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
                   </div>
                   <Button type="submit" className="w-full">
                     <Mail className="mr-2 h-4 w-4" /> Sign In with Email
@@ -94,23 +139,55 @@ export default function AccountPage() {
                 </form>
               </TabsContent>
               <TabsContent value="signup" className="space-y-4 pt-4">
-                <form onSubmit={handleEmailSignup} className="space-y-4">
+                <form onSubmit={handleEmailSignup} className="space-y-6">
+                  {!otpVerified ? (
+                    <>
+                      <div>
+                        <Label htmlFor="email-signup">Email</Label>
+                        <div className="flex gap-2">
+                          <Input id="email-signup" type="email" placeholder="you@example.com" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required disabled={otpSent && !otpVerified} />
+                          {!otpSent && (
+                            <Button type="button" variant="outline" onClick={handleSendOtp}>
+                              <Send className="mr-2 h-4 w-4" /> Send OTP
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      {otpSent && (
+                        <div>
+                          <Label htmlFor="otp-signup">Enter OTP</Label>
+                           <div className="flex gap-2">
+                            <Input id="otp-signup" type="text" placeholder="123456" value={signupOtp} onChange={(e) => setSignupOtp(e.target.value)} required maxLength={6} />
+                            <Button type="button" variant="outline" onClick={handleVerifyOtp}>
+                               Verify OTP
+                            </Button>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">Mock OTP: 123456 (No email is actually sent)</p>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                     <div>
+                        <Label htmlFor="email-verified">Email (Verified)</Label>
+                        <Input id="email-verified" type="email" value={signupEmail} disabled />
+                     </div>
+                  )}
+
                   <div>
                     <Label htmlFor="name-signup">Full Name</Label>
-                    <Input id="name-signup" type="text" placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} required />
-                  </div>
-                  <div>
-                    <Label htmlFor="email-signup">Email</Label>
-                    <Input id="email-signup" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                    <Input id="name-signup" type="text" placeholder="Your Name" value={signupFullName} onChange={(e) => setSignupFullName(e.target.value)} required disabled={!otpVerified} />
                   </div>
                   <div>
                     <Label htmlFor="password-signup">Password</Label>
-                    <Input id="password-signup" type="password" placeholder="Create a password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                    <Input id="password-signup" type="password" placeholder="Create a password" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required disabled={!otpVerified} />
                   </div>
-                  <Button type="submit" className="w-full">
+                  <Button type="submit" className="w-full" disabled={!otpVerified}>
                     <User className="mr-2 h-4 w-4" /> Create Account
                   </Button>
                 </form>
+                {otpVerified && (
+                    <Button variant="link" className="text-sm px-0" onClick={() => { setOtpSent(false); setOtpVerified(false); setSignupOtp(''); }}>Change Email or Resend OTP (Mock)</Button>
+                )}
               </TabsContent>
             </Tabs>
             
