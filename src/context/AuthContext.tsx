@@ -14,7 +14,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
-  sendEmailVerification, // Import sendEmailVerification
+  sendEmailVerification,
   type User as FirebaseUser 
 } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
@@ -31,7 +31,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ADMIN_EMAIL = 'admin@example.com';
+const ADMIN_EMAIL = 'Yashkoolwal001@gmail.com'; // Updated Admin Email
 
 const saveUserToFirestore = async (firebaseUser: FirebaseUser) => {
   if (!firebaseUser) return;
@@ -42,7 +42,7 @@ const saveUserToFirestore = async (firebaseUser: FirebaseUser) => {
       email: firebaseUser.email,
       name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
       photoURL: firebaseUser.photoURL,
-      emailVerified: firebaseUser.emailVerified, // Store email verification status
+      emailVerified: firebaseUser.emailVerified,
     }, { merge: true });
   } catch (error) {
     console.error("Error saving user to Firestore:", error);
@@ -59,26 +59,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setLoadingAuth(true);
       if (firebaseUser) {
         try {
-          await firebaseUser.reload();
+          await firebaseUser.reload(); // Ensure local user object is up-to-date
         } catch (reloadError) {
+          // This can happen if the user was deleted or network issue, log and proceed
           console.warn("Firebase user reload failed:", reloadError);
+          // It's possible the user is no longer valid, auth.currentUser might be null now
         }
         
+        // Re-check auth.currentUser as reload() might have invalidated it
         const refreshedFirebaseUser = auth.currentUser;
 
         if (refreshedFirebaseUser) {
-            await saveUserToFirestore(refreshedFirebaseUser);
-            const isAdmin = refreshedFirebaseUser.email?.toLowerCase() === ADMIN_EMAIL;
+            await saveUserToFirestore(refreshedFirebaseUser); // Save/update user in Firestore
+            const isAdmin = refreshedFirebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
             const appUser: User = {
               id: refreshedFirebaseUser.uid,
-              email: refreshedFirebaseUser.email || 'No email',
-              name: refreshedFirebaseUser.displayName || refreshedFirebaseUser.email?.split('@')[0] || 'User',
+              email: refreshedFirebaseUser.email || 'No email', // Fallback if email is somehow null
+              name: refreshedFirebaseUser.displayName || refreshedFirebaseUser.email?.split('@')[0] || 'User', // Fallback for name
               isAdmin,
               photoURL: refreshedFirebaseUser.photoURL,
               emailVerified: refreshedFirebaseUser.emailVerified,
             };
             setUser(appUser);
         } else {
+             // If refreshedFirebaseUser is null after reload, treat as logged out
              setUser(null); 
         }
       } else {
@@ -95,8 +99,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       setLoadingAuth(true);
       const result = await signInWithPopup(auth, provider);
+      // onAuthStateChanged will handle user state update, Firestore save and admin check
       toast({ title: "Sign-In Successful", description: `Welcome, ${result.user.displayName || result.user.email}!` });
-      if (result.user.email?.toLowerCase() === ADMIN_EMAIL) {
+      if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
     } catch (error: any) {
@@ -107,7 +112,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         variant: "destructive",
       });
     } finally {
-      // onAuthStateChanged will handle user state update, Firestore save and setLoadingAuth(false)
+      // setLoadingAuth(false) is handled by onAuthStateChanged
     }
   };
 
@@ -116,8 +121,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       setLoadingAuth(true);
       const result = await signInWithPopup(auth, provider);
+      // onAuthStateChanged will handle user state update, Firestore save and admin check
       toast({ title: "Sign-In Successful", description: `Welcome, ${result.user.displayName || result.user.email}!` });
-       if (result.user.email?.toLowerCase() === ADMIN_EMAIL) {
+       if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
     } catch (error: any)      {
@@ -136,7 +142,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
       }
     } finally {
-      // onAuthStateChanged will handle user state update, Firestore save and setLoadingAuth(false)
+      // setLoadingAuth(false) is handled by onAuthStateChanged
     }
   };
 
@@ -144,8 +150,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       setLoadingAuth(true);
       const result = await signInWithEmailAndPassword(auth, email, password);
+      // onAuthStateChanged will handle user state update and Firestore save
       toast({ title: "Sign-In Successful", description: `Welcome back, ${result.user.displayName || result.user.email}!` });
-      if (result.user.email?.toLowerCase() === ADMIN_EMAIL) {
+      if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
     } catch (error: any) {
@@ -155,8 +162,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (typeof error.code === 'string') {
         switch (error.code) {
           case 'auth/invalid-credential':
-          case 'auth/user-not-found':
-          case 'auth/wrong-password':
+          case 'auth/user-not-found': // Firebase v9+ uses invalid-credential for both
+          case 'auth/wrong-password': // Firebase v9+ uses invalid-credential for both
             userFriendlyMessage = "Invalid email or password. Please check your credentials and try again.";
             break;
           case 'auth/user-disabled':
@@ -166,6 +173,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             userFriendlyMessage = "The email address format is not valid. Please check and try again.";
             break;
           default:
+            // For other errors, use the Firebase message if available, or a generic one.
             userFriendlyMessage = error.message || "An unknown error occurred during sign-in.";
         }
       }
@@ -176,7 +184,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         variant: "destructive",
       });
     } finally {
-      // onAuthStateChanged will handle user state update, Firestore save and setLoadingAuth(false)
+      // setLoadingAuth(false) is handled by onAuthStateChanged
     }
   };
 
@@ -187,7 +195,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (userCredential.user) {
         await updateProfile(userCredential.user, { displayName: name });
         await sendEmailVerification(userCredential.user); // Send verification email
+        // Reload the user to get the updated profile (displayName) and emailVerified status
         await userCredential.user.reload(); 
+        // onAuthStateChanged will then pick up the latest user info and save to Firestore
       }
       toast({ 
         title: "Sign-Up Successful!", 
@@ -218,14 +228,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         variant: "destructive",
       });
     } finally {
-       // onAuthStateChanged will handle user state update, Firestore save and setLoadingAuth(false)
+       // setLoadingAuth(false) is handled by onAuthStateChanged
     }
   };
 
   const logout = async () => {
     try {
       await signOut(auth);
-      setUser(null); 
+      setUser(null); // Explicitly set user to null on logout
       toast({ title: "Logged Out", description: "You have been successfully logged out." });
     } catch (error: any) {
       console.error("Sign Out Error:", error);
@@ -251,3 +261,5 @@ export const useAuth = () => {
   }
   return context;
 };
+
+    
