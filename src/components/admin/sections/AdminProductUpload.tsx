@@ -11,11 +11,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Image from 'next/image';
-import { PackagePlus, Save, CheckCircle, ImagePlus, FolderPlus, UploadCloud } from 'lucide-react';
-import { useState } from 'react';
+import { PackagePlus, Save, CheckCircle, ImagePlus, FolderPlus, UploadCloud, Wand2, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { categories as predefinedCategories } from '@/data/mock-data'; // Using existing categories for now
+import { categories as predefinedCategories } from '@/data/mock-data';
+import { generateProductDescription, type GenerateProductDescriptionInput } from '@/ai/flows/generate-product-description-flow';
 
+const clothingTypes = [
+  "Summer Dress", "Winter Coat", "Casual T-Shirt", "Formal Blouse", "Skinny Jeans", 
+  "Puffer Jacket", "Midi Skirt", "Leather Jacket", "Knit Sweater", "Tailored Trousers", 
+  "Evening Gown", "Bohemian Top", "Athletic Leggings", "Business Suit", "Beach Cover-up",
+  "Denim Shorts", "Hooded Sweatshirt", "Silk Camisole", "Trench Coat", "Yoga Pants"
+];
 
 export default function AdminProductUpload() {
   const { toast } = useToast();
@@ -25,6 +32,19 @@ export default function AdminProductUpload() {
 
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
+
+  const [productName, setProductName] = useState<string>('');
+  const [productDescription, setProductDescription] = useState<string>('');
+  const [productCategory, setProductCategory] = useState<string>(mockProducts[0]?.category || predefinedCategories[0]);
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
+
+  useEffect(() => {
+    // Set initial product name if clothingTypes is not empty
+    if (clothingTypes.length > 0 && !productName) {
+      setProductName(clothingTypes[0]);
+    }
+  }, [productName]);
+
 
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL"];
 
@@ -54,23 +74,51 @@ export default function AdminProductUpload() {
     );
   };
 
+  const handleGenerateDescription = async () => {
+    if (!productName) {
+      toast({ title: "Missing Name", description: "Please select a product name first.", variant: "destructive" });
+      return;
+    }
+    if (!productCategory) {
+      toast({ title: "Missing Category", description: "Please select a product category.", variant: "destructive" });
+      return;
+    }
+
+    setIsGeneratingDescription(true);
+    try {
+      const input: GenerateProductDescriptionInput = { productName, productCategory };
+      const result = await generateProductDescription(input);
+      setProductDescription(result.description);
+      toast({ title: "Description Generated", description: "AI has drafted a product description." });
+    } catch (error) {
+      console.error("Error generating description:", error);
+      toast({ title: "Error", description: "Could not generate description. Please try again.", variant: "destructive" });
+    } finally {
+      setIsGeneratingDescription(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
-    let imagesToSave = [`https://placehold.co/600x800.png?text=${encodeURIComponent(formData.get('productName') as string)}`];
+    let imagesToSave = [`https://placehold.co/600x800.png?text=${encodeURIComponent(productName)}`];
     if (mainImagePreview) {
       imagesToSave = [mainImagePreview, ...thumbnailPreviews.filter(thumb => thumb !== mainImagePreview)];
     }
 
+    if (!productName) {
+      toast({ title: "Submission Error", description: "Product name is required.", variant: "destructive"});
+      return;
+    }
 
     const newProduct: Product = {
       id: Date.now().toString(), 
-      name: formData.get('productName') as string,
-      description: formData.get('productDescription') as string,
+      name: productName,
+      description: productDescription,
       price: parseFloat(formData.get('basePrice') as string) || 0,
       stock: parseInt(formData.get('productStock') as string) || 0,
-      category: formData.get('productCategory') as string,
+      category: productCategory,
       images: imagesToSave,
       sizes: selectedSizes,
       colors: (formData.get('productColors') as string)?.split(',').map(c => c.trim()).filter(c => c) || [],
@@ -79,22 +127,27 @@ export default function AdminProductUpload() {
     };
 
     console.log("Product to add:", newProduct);
-    console.log("Selected Gender:", selectedGender);
+    console.log("Selected Gender:", selectedGender); // From form
     console.log("Discount:", formData.get('discountPercentage'));
     console.log("Discount Type:", formData.get('discountType'));
         
-    mockProducts.unshift(newProduct); // Add to the beginning of the array for visibility
+    mockProducts.unshift(newProduct); 
     
     toast({
       title: "Product Added",
       description: `Product "${newProduct.name}" has been added.`,
     });
-    e.currentTarget.reset();
+
+    // Reset form fields carefully
+    e.currentTarget.reset(); // Resets native form elements
+    setProductName(clothingTypes.length > 0 ? clothingTypes[0] : ''); // Reset dropdown state
+    setProductDescription(''); // Reset description state
+    setProductCategory(mockProducts[0]?.category || predefinedCategories[0]); // Reset category state
     setMainImagePreview(null);
     setThumbnailPreviews([]);
     setImageFileName(null);
     setSelectedSizes([]);
-    setSelectedGender(null);
+    setSelectedGender(null); // Reset gender state
   };
 
   const handleSaveDraft = () => {
@@ -130,12 +183,52 @@ export default function AdminProductUpload() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <Label htmlFor="productName" className="font-medium">Name Product</Label>
-                    <Input id="productName" name="productName" type="text" placeholder="e.g., Summer Dress, Winter Coat, Casual T-Shirt..." required className="mt-1" />
+                    <Label htmlFor="productNameSelect" className="font-medium">Name Product</Label>
+                    <Select 
+                      name="productNameSelect" 
+                      value={productName} 
+                      onValueChange={setProductName}
+                      required
+                    >
+                      <SelectTrigger id="productNameSelect" className="mt-1">
+                        <SelectValue placeholder="Select a product type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {clothingTypes.map(type => (
+                          <SelectItem key={type} value={type}>{type}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
-                    <Label htmlFor="productDescription" className="font-medium">Description Product</Label>
-                    <Textarea id="productDescription" name="productDescription" placeholder="Cropped puffer jacket made of technical fabric. High neck and long sleeves..." rows={5} required className="mt-1" />
+                    <div className="flex justify-between items-center">
+                      <Label htmlFor="productDescription" className="font-medium">Description Product</Label>
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={handleGenerateDescription} 
+                        disabled={isGeneratingDescription || !productName || !productCategory}
+                        className="text-xs"
+                      >
+                        {isGeneratingDescription ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Wand2 className="mr-2 h-4 w-4 text-accent" />
+                        )}
+                        Generate with AI
+                      </Button>
+                    </div>
+                    <Textarea 
+                      id="productDescription" 
+                      name="productDescription" 
+                      placeholder="Cropped puffer jacket made of technical fabric. High neck and long sleeves..." 
+                      rows={5} 
+                      required 
+                      className="mt-1"
+                      value={productDescription}
+                      onChange={(e) => setProductDescription(e.target.value)} 
+                    />
                   </div>
                 </CardContent>
               </Card>
@@ -209,10 +302,10 @@ export default function AdminProductUpload() {
                 </CardContent>
               </Card>
               
-              <div className="hidden"> {/* Old color input - keep data flow if needed, but not in UI */}
-                  <Label htmlFor="productColors">Colors (comma-separated)</Label>
-                  <Input id="productColors" name="productColors" type="text" placeholder="e.g., Red, Blue, Green" />
-                </div>
+              <div>
+                  <Label htmlFor="productColors">Colors (comma-separated, e.g., Red,Blue,Green)</Label>
+                  <Input id="productColors" name="productColors" type="text" placeholder="e.g., Midnight Black, Forest Green" className="mt-1"/>
+              </div>
             </div>
 
             <div className="lg:col-span-1 space-y-6">
@@ -275,7 +368,12 @@ export default function AdminProductUpload() {
                 <CardContent className="space-y-3">
                   <div>
                     <Label htmlFor="productCategory" className="font-medium">Product Category</Label>
-                    <Select name="productCategory" defaultValue={mockProducts[0]?.category || predefinedCategories[0]} required>
+                    <Select 
+                      name="productCategory" 
+                      value={productCategory}
+                      onValueChange={setProductCategory} 
+                      required
+                    >
                       <SelectTrigger id="productCategory" className="mt-1">
                         <SelectValue placeholder="Select a category" />
                       </SelectTrigger>
@@ -298,3 +396,4 @@ export default function AdminProductUpload() {
     </Card>
   );
 }
+
