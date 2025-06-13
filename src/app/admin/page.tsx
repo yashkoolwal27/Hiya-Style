@@ -9,10 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from '@/components/ui/table';
 import Image from 'next/image';
 import Link from 'next/link';
-import { TrendingUp, Award, Package, UploadCloud, ListOrdered, Edit, Trash2, Search, ShieldCheck, Eye } from 'lucide-react';
+import { TrendingUp, Award, Package, UploadCloud, ListOrdered, Edit, Trash2, Search, ShieldCheck, Eye, PackagePlus, Save, CheckCircle, ImagePlus, FolderPlus } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -20,8 +21,14 @@ import { Badge } from '@/components/ui/badge';
 // Mock Product Upload Form Component
 function ProductUploadForm() {
   const { toast } = useToast();
-  const [selectedImagePreview, setSelectedImagePreview] = useState<string | null>(null);
+  const [mainImagePreview, setMainImagePreview] = useState<string | null>(null);
+  const [thumbnailPreviews, setThumbnailPreviews] = useState<string[]>([]);
   const [imageFileName, setImageFileName] = useState<string | null>(null);
+
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedGender, setSelectedGender] = useState<string | null>(null);
+
+  const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL"];
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -29,11 +36,16 @@ function ProductUploadForm() {
       setImageFileName(file.name);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setSelectedImagePreview(reader.result as string);
+        const result = reader.result as string;
+        setMainImagePreview(result);
+        // Add to thumbnails, keeping a max of 3 other previews
+        // The first thumbnail will be the main image itself.
+        setThumbnailPreviews(prev => [result, ...prev.filter(p => p !== result)].slice(0,3));
       };
       reader.readAsDataURL(file);
     } else {
-      setSelectedImagePreview(null);
+      setMainImagePreview(null);
+      setThumbnailPreviews([]);
       setImageFileName(null);
     }
   };
@@ -42,113 +54,252 @@ function ProductUploadForm() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
+    let imagesToSave = [`https://placehold.co/600x800.png?text=${encodeURIComponent(formData.get('productName') as string)}`];
+    if (mainImagePreview) {
+      imagesToSave = [mainImagePreview, ...thumbnailPreviews.filter(thumb => thumb !== mainImagePreview && thumb !== mainImagePreview)]; // Ensure unique images
+      if (imagesToSave.length === 0) imagesToSave.push(mainImagePreview); // if main was the only one
+    }
+
+
     const newProduct: Product = {
-      id: Date.now().toString(), // Simple unique ID for mock
+      id: Date.now().toString(), 
       name: formData.get('productName') as string,
       description: formData.get('productDescription') as string,
-      price: parseFloat(formData.get('productPrice') as string) || 0,
+      price: parseFloat(formData.get('basePrice') as string) || 0,
       stock: parseInt(formData.get('productStock') as string) || 0,
       category: formData.get('productCategory') as string,
-      images: selectedImagePreview ? [selectedImagePreview] : [`https://placehold.co/600x800.png?text=${encodeURIComponent(formData.get('productName') as string)}`],
-      sizes: (formData.get('productSizes') as string)?.split(',').map(s => s.trim()).filter(s => s) || [],
+      images: imagesToSave,
+      sizes: selectedSize ? [selectedSize] : (formData.get('productSizesOld') as string)?.split(',').map(s => s.trim()).filter(s => s) || [],
       colors: (formData.get('productColors') as string)?.split(',').map(c => c.trim()).filter(c => c) || [],
-      reviews: [], // New products start with no reviews
-      mockSalesCount: 0, // New products start with 0 sales
+      reviews: [], 
+      mockSalesCount: 0, 
     };
 
-    mockProducts.push(newProduct); // Add to the global mockProducts array
+    console.log("Selected Gender:", selectedGender);
+    console.log("Discount:", formData.get('discountPercentage'));
+    console.log("Discount Type:", formData.get('discountType'));
     
-    let toastDescription = `Product "${newProduct.name}" has been added to the catalog (session only).`;
-    if (imageFileName) {
-      toastDescription += ` Image "${imageFileName}" was noted.`;
-    }
-    toastDescription += ` You should now see it on the Products page (you might need to navigate there if not already).`;
+    mockProducts.push(newProduct); 
     
     toast({
-      title: "Product Added (Mock)",
-      description: toastDescription,
+      title: "Product Added",
+      description: `Product "${newProduct.name}" has been added.`,
     });
     e.currentTarget.reset();
-    setSelectedImagePreview(null);
+    setMainImagePreview(null);
+    setThumbnailPreviews([]);
     setImageFileName(null);
+    setSelectedSize(null);
+    setSelectedGender(null);
   };
 
+  const handleSaveDraft = () => {
+    toast({
+      title: "Draft Saved (Mock)",
+      description: "Product draft has been saved (mock action).",
+    });
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <Label htmlFor="productName">Product Name</Label>
-        <Input id="productName" name="productName" type="text" placeholder="e.g., Summer Breeze Dress" required />
-      </div>
-      <div>
-        <Label htmlFor="productDescription">Description</Label>
-        <Textarea id="productDescription" name="productDescription" placeholder="Describe the product..." required />
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="productPrice">Price ($)</Label>
-          <Input id="productPrice" name="productPrice" type="number" step="0.01" placeholder="e.g., 49.99" required />
-        </div>
-        <div>
-          <Label htmlFor="productStock">Stock</Label>
-          <Input id="productStock" name="productStock" type="number" placeholder="e.g., 100" required />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="flex justify-between items-center mb-6 pb-4 border-b border-border">
+        <h2 className="text-2xl font-headline flex items-center text-foreground">
+          <PackagePlus className="mr-3 h-7 w-7 text-primary" /> Add New Product
+        </h2>
+        <div className="flex gap-3">
+          <Button type="button" variant="outline" onClick={handleSaveDraft}>
+            <Save className="mr-2 h-4 w-4" /> Save Draft
+          </Button>
+          <Button type="submit">
+            <CheckCircle className="mr-2 h-4 w-4" /> Add Product
+          </Button>
         </div>
       </div>
-      <div>
-        <Label htmlFor="productCategory">Category</Label>
-        <Select name="productCategory" defaultValue={mockProducts[0]?.category || "Dresses"} required>
-          <SelectTrigger>
-            <SelectValue placeholder="Select a category" />
-          </SelectTrigger>
-          <SelectContent>
-            {Array.from(new Set(mockProducts.map(p => p.category))).map(cat => (
-              <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-            ))}
-             <SelectItem value="NewCollection">New Category</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-       <div>
-        <Label htmlFor="productSizes">Sizes (comma-separated)</Label>
-        <Input id="productSizes" name="productSizes" type="text" placeholder="e.g., S, M, L, XL" />
-      </div>
-      <div>
-        <Label htmlFor="productColors">Colors (comma-separated)</Label>
-        <Input id="productColors" name="productColors" type="text" placeholder="e.g., Red, Blue, Green" />
-      </div>
-      <div>
-        <Label htmlFor="productImageFile">Product Image (JPG)</Label>
-        <Input id="productImageFile" name="productImageFile" type="file" accept="image/jpeg,image/jpg" onChange={handleImageChange} />
-      </div>
-      {selectedImagePreview && (
-        <div className="mt-4">
-          <Label>Image Preview:</Label>
-          <Image 
-            src={selectedImagePreview} 
-            alt="Product image preview" 
-            width={200} 
-            height={200} 
-            className="rounded-md object-contain border mt-1" 
-            data-ai-hint="product preview"
-          />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle className="text-xl font-headline">General Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="productName" className="font-medium">Name Product</Label>
+                <Input id="productName" name="productName" type="text" placeholder="e.g., Puffer Jacket With Pocket Detail" required className="mt-1" />
+              </div>
+              <div>
+                <Label htmlFor="productDescription" className="font-medium">Description Product</Label>
+                <Textarea id="productDescription" name="productDescription" placeholder="Cropped puffer jacket made of technical fabric. High neck and long sleeves..." rows={5} required className="mt-1" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle className="text-xl font-headline">Size & Gender</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div>
+                <Label className="mb-2 block font-medium">Size <span className="text-sm text-muted-foreground font-normal">(Pick Available Size)</span></Label>
+                <div className="flex flex-wrap gap-2">
+                  {predefinedSizes.map(size => (
+                    <Button
+                      key={size}
+                      type="button"
+                      variant={selectedSize === size ? "default" : "outline"}
+                      onClick={() => setSelectedSize(size)}
+                      className="min-w-[45px] h-10"
+                    >
+                      {size}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <Label className="mb-2 block font-medium">Gender <span className="text-sm text-muted-foreground font-normal">(Pick Available Gender)</span></Label>
+                <RadioGroup name="productGender" onValueChange={setSelectedGender} value={selectedGender || ""} className="flex gap-4 items-center">
+                  {['Men', 'Woman', 'Unisex'].map(gender => (
+                    <div key={gender} className="flex items-center space-x-2">
+                      <RadioGroupItem value={gender} id={`gender${gender}`} />
+                      <Label htmlFor={`gender${gender}`} className="font-normal cursor-pointer">{gender}</Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+              <Input type="hidden" name="productSizesOld" /> {/* For legacy data or if no button size is selected */}
+            </CardContent>
+          </Card>
+          
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle className="text-xl font-headline">Pricing And Stock</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <div>
+                <Label htmlFor="basePrice" className="font-medium">Base Pricing</Label>
+                <Input id="basePrice" name="basePrice" type="number" step="0.01" placeholder="$47.55" required className="mt-1" />
+              </div>
+              <div>
+                <Label htmlFor="productStock" className="font-medium">Stock</Label>
+                <Input id="productStock" name="productStock" type="number" placeholder="77" required className="mt-1" />
+              </div>
+              <div>
+                <Label htmlFor="discountPercentage" className="font-medium">Discount</Label>
+                <Input id="discountPercentage" name="discountPercentage" type="text" placeholder="10%" className="mt-1" />
+              </div>
+              <div>
+                <Label htmlFor="discountType" className="font-medium">Discount Type</Label>
+                <Select name="discountType">
+                  <SelectTrigger id="discountType" className="mt-1">
+                    <SelectValue placeholder="Select discount type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="percentage">Percentage Off</SelectItem>
+                    <SelectItem value="fixed">Fixed Amount Off</SelectItem>
+                    <SelectItem value="new_year_discount">Chinese New Year Discount</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+          
+           <div className="hidden"> {/* Old color input - keep data flow if needed, but not in UI */}
+              <Label htmlFor="productColors">Colors (comma-separated)</Label>
+              <Input id="productColors" name="productColors" type="text" placeholder="e.g., Red, Blue, Green" />
+            </div>
         </div>
-      )}
-      <Button type="submit" className="w-full">
-        <UploadCloud className="mr-2 h-4 w-4" /> Upload Product
-      </Button>
+
+        <div className="lg:col-span-1 space-y-6">
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle className="text-xl font-headline flex items-center">
+                <UploadCloud className="mr-2 h-5 w-5" /> Upload Img
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="aspect-[4/3] w-full bg-muted rounded-md flex items-center justify-center overflow-hidden border border-dashed">
+                {mainImagePreview ? (
+                  <Image src={mainImagePreview} alt="Main product preview" width={400} height={300} className="object-contain" data-ai-hint="product main" />
+                ) : (
+                  <div className="text-center text-muted-foreground p-4">
+                    <ImagePlus className="h-16 w-16 mx-auto" />
+                    <p className="mt-2 text-sm">Image Preview</p>
+                  </div>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {thumbnailPreviews.map((src, index) => (
+                  <div key={index} className="aspect-square bg-muted rounded-md flex items-center justify-center overflow-hidden border hover:border-primary cursor-pointer" onClick={() => setMainImagePreview(src)}>
+                    <Image src={src} alt={`Thumbnail ${index + 1}`} width={80} height={80} className="object-contain" data-ai-hint="product thumbnail" />
+                  </div>
+                ))}
+                {[...Array(Math.max(0, 4 - thumbnailPreviews.length))].map((_, index) => {
+                  const isEmptySlot = thumbnailPreviews.length + index < 4;
+                  if (thumbnailPreviews.length + index === 3 || (thumbnailPreviews.length === 0 && index === 0)) { // The slot to become the "add" button
+                    return (
+                      <label htmlFor="productImageFile-trigger" key={`add-${index}`} className="cursor-pointer aspect-square bg-muted/50 hover:bg-muted rounded-md flex flex-col items-center justify-center border border-dashed hover:border-primary text-primary">
+                        <FolderPlus className="h-6 w-6" />
+                        <span className="text-xs mt-1">Add</span>
+                      </label>
+                    );
+                  } else if (isEmptySlot) { // Empty placeholder slots
+                     return (
+                      <div key={`empty-${index}`} className="aspect-square bg-muted/30 rounded-md flex items-center justify-center border">
+                          <ImagePlus className="h-6 w-6 text-muted-foreground/30" />
+                      </div> 
+                     );
+                  }
+                  return null;
+                })}
+              </div>
+              <div>
+                <Input id="productImageFile-trigger" name="productImageFile" type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleImageChange} className="hidden" />
+                {imageFileName && <p className="text-xs text-muted-foreground mt-2">Selected: {imageFileName}</p>}
+                 <Button type="button" variant="link" className="text-xs p-0 h-auto mt-1" onClick={() => document.getElementById('productImageFile-trigger')?.click()}>
+                    {mainImagePreview ? 'Change main image' : 'Upload main image'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-md">
+            <CardHeader>
+              <CardTitle className="text-xl font-headline">Category</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div>
+                <Label htmlFor="productCategory" className="font-medium">Product Category</Label>
+                <Select name="productCategory" defaultValue={mockProducts[0]?.category || categories[0]} required>
+                  <SelectTrigger id="productCategory" className="mt-1">
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from(new Set(mockProducts.map(p => p.category).concat(categories))).map(cat => ( // Ensure all predefined categories are available
+                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="button" variant="outline" className="w-full" onClick={() => toast({ title: "Add Category (Mock)", description: "This functionality is not yet implemented."})}>
+                Add Category
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </form>
   );
 }
 
+const categories = ["Dresses", "Tops", "Bottoms", "Outerwear", "Accessories", "Footwear", "NewCollection"]; // Make sure this is defined if used in category select
 
 export default function AdminPage() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [orders, setOrders] = useState<MockAdminOrder[]>(allMockAdminOrders);
-  // Use a state for products if you need the admin page to react to product additions immediately
-  // For now, leaderboard will read from the mutated mockProducts directly.
-  // const [productsData, setProductsData] = useState<Product[]>(mockProducts);
 
-  const sortedProductsBySales = [...mockProducts] // Read from the potentially mutated mockProducts
+  const sortedProductsBySales = [...mockProducts] 
     .filter(p => p.mockSalesCount && p.mockSalesCount > 0)
     .sort((a, b) => (b.mockSalesCount || 0) - (a.mockSalesCount || 0))
     .slice(0, 10); 
@@ -180,13 +331,21 @@ export default function AdminPage() {
         </p>
       </header>
 
+      {/* Product Upload Section - New Layout */}
+      <Card className="shadow-xl">
+        <CardContent className="p-6"> {/* Remove CardHeader to match design which has title+buttons inside form */}
+          <ProductUploadForm />
+        </CardContent>
+      </Card>
+
+
       {/* Product Leaderboard Section */}
       <Card className="shadow-xl">
         <CardHeader>
           <CardTitle className="text-2xl font-headline flex items-center">
             <TrendingUp className="mr-3 h-6 w-6 text-primary" /> Product Leaderboard (Top Sellers)
           </CardTitle>
-          <CardDescription>Most popular items based on mock sales data. Updates after product addition may require page refresh.</CardDescription>
+          <CardDescription>Most popular items based on mock sales data.</CardDescription>
         </CardHeader>
         <CardContent>
           {sortedProductsBySales.length === 0 ? (
@@ -304,20 +463,6 @@ export default function AdminPage() {
           )}
         </CardContent>
       </Card>
-
-      {/* Product Upload Section */}
-      <Card className="shadow-xl">
-        <CardHeader>
-          <CardTitle className="text-2xl font-headline flex items-center">
-            <Package className="mr-3 h-6 w-6 text-primary" /> Add New Product
-          </CardTitle>
-          <CardDescription>Fill in the details to add a new product to the catalog.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ProductUploadForm />
-        </CardContent>
-      </Card>
-
     </div>
   );
 }
