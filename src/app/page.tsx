@@ -10,7 +10,7 @@ import CampaignCard from '@/components/products/CampaignCard';
 export default function HomePage() {
   const { products } = useProducts();
   const featuredProducts = products.slice(0, 8); // Show up to 8 products
-  const campaignCategories = ["Featured", "TV & Film", "Sports", "Music", "Youtube", "Art", "Typography"];
+  const campaignCategories = ["Featured", "WESTERN", "Sports", "Music", "Youtube", "Art", "Typography"];
 
   return (
     <div className="space-y-16 md:space-y-24">
