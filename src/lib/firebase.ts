@@ -27,6 +27,6 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const analytics = typeof window !== 'undefined' ? getAnalytics(app) : null;
 const auth = getAuth(app); // Initialize and export auth
 const db = getFirestore(app); // Initialize and export Firestore
-const storage = getStorage(app); // Initialize and export Storage
+const storage = getStorage(app, "gs://hiya-style-ai.firebasestorage.app"); // Initialize and export Storage
 
 export { app, auth, analytics, db, storage };
