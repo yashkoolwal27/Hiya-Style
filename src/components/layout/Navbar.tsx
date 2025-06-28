@@ -2,6 +2,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu, ShieldCheck, PackagePlus, TrendingUp, ListOrdered, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/context/CartContext';
@@ -41,12 +42,21 @@ export default function Navbar() {
 
   // Determine which links to show in the mobile menu's main section
   const mobileNavLinks = user?.isAdmin ? adminMobileNavLinks : baseNavLinks;
+  
+  const logoUrl = "https://firebasestorage.googleapis.com/v0/b/hiya-style-ai.appspot.com/o/logo.png?alt=media";
 
   return (
     <header className="bg-card shadow-md sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-        <Link href="/" className="text-2xl font-headline text-primary hover:text-accent transition-colors">
-          Hiya Style
+        <Link href="/">
+          <Image
+            src={logoUrl}
+            alt="Hiya Style Logo"
+            width={140}
+            height={35}
+            priority
+            className="h-auto w-auto"
+          />
         </Link>
 
         {/* Desktop Navigation */}
@@ -113,8 +123,15 @@ export default function Navbar() {
               </SheetTrigger>
               <SheetContent side="right" className="w-[250px] sm:w-[300px] bg-card">
                 <div className="p-6">
-                  <Link href="/" className="text-2xl font-headline text-primary mb-6 block" onClick={() => setIsMobileMenuOpen(false)}>
-                    Hiya Style
+                  <Link href="/" className="mb-6 block" onClick={() => setIsMobileMenuOpen(false)}>
+                     <Image
+                        src={logoUrl}
+                        alt="Hiya Style Logo"
+                        width={140}
+                        height={35}
+                        priority
+                        className="h-auto w-auto"
+                      />
                   </Link>
                   <nav className="flex flex-col space-y-4">
                     {mobileNavLinks.map((link) => (
