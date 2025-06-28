@@ -14,26 +14,28 @@ import { useToast } from '@/hooks/use-toast';
 import type { MockAdminOrder } from '@/types';
 import { useProducts } from '@/context/ProductContext';
 import { useOrders } from '@/context/OrderContext';
+import { useRouter } from 'next/navigation';
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, clearCart } = useCart();
   const { user } = useAuth();
   const { toast } = useToast();
   const { updateProductSales } = useProducts();
-  const { orders, addOrder } = useOrders();
+  const { addOrder } = useOrders();
+  const router = useRouter();
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const estimatedTax = subtotal * 0.08; // Example 8% tax
   const total = subtotal + estimatedTax;
 
-  const handleProceedToCheckout = () => {
+  const handleProceedToCheckout = async () => {
     if (!user) {
       toast({
         title: "Login Required",
         description: "Please login to proceed to checkout.",
         variant: "destructive",
       });
-      // Optionally redirect to login, though AuthGuard should handle cart page access
+      router.push('/account');
       return;
     }
 
@@ -47,35 +49,35 @@ export default function CartPage() {
     }
 
     // Create a new mock admin order
-    const newOrderId = `ORD${(orders.length + 1).toString().padStart(3, '0')}-${Date.now().toString().slice(-4)}`;
-    const newOrder: MockAdminOrder = {
-      id: newOrderId,
-      customerName: user.name,
+    const newOrder: Omit<MockAdminOrder, 'id'> = {
+      customerId: user.id, // Link order to user ID
+      customerName: user.name || 'N/A',
       customerEmail: user.email,
-      date: new Date().toISOString().split('T')[0], // YYYY-MM-DD
+      date: new Date().toISOString(), // Use ISO string for Firestore
       total: total,
       items: cart.map(item => ({ name: item.name, quantity: item.quantity })),
       status: 'Pending',
       shippingAddress: user.address || '123 Mockingbird Lane', // Placeholder if user has no address
     };
 
-    // Add to global mock orders
-    addOrder(newOrder);
+    // Add to global mock orders via context (which now writes to Firestore)
+    await addOrder(newOrder);
 
-    // Update mockSalesCount for products
-    cart.forEach(cartItem => {
-      updateProductSales(cartItem.id, cartItem.quantity);
-    });
+    // Update mockSalesCount for products in Firestore
+    const salesUpdatePromises = cart.map(cartItem => 
+      updateProductSales(cartItem.id, cartItem.quantity)
+    );
+    await Promise.all(salesUpdatePromises);
+
 
     clearCart(); // Clear the user's cart
 
     toast({
-      title: "Order Placed (Mock)",
-      description: `Your order #${newOrderId} has been submitted and is pending confirmation. It will appear in the admin panel and your account shortly.`,
+      title: "Order Placed",
+      description: `Your order has been submitted and is pending confirmation. It will appear in your account shortly.`,
     });
 
-    // Optionally, could redirect to account page or a thank you page
-    // router.push('/account'); 
+    router.push('/account'); 
   };
 
 

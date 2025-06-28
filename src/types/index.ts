@@ -42,9 +42,10 @@ export interface User {
 
 export interface MockAdminOrder {
   id: string;
+  customerId: string; // Firebase UID of the customer
   customerName: string;
   customerEmail: string;
-  date: string;
+  date: string; // ISO String format
   total: number;
   items: { name: string; quantity: number }[];
   status: 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';

@@ -10,11 +10,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Image from 'next/image';
-import { PackagePlus, Save, CheckCircle, ImagePlus, FolderPlus, UploadCloud, Wand2, Loader2 } from 'lucide-react';
+import { PackagePlus, Save, CheckCircle, ImagePlus, UploadCloud, Wand2, Loader2 } from 'lucide-react';
 import { useState, useEffect, type FormEvent } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { categories as predefinedCategories } from '@/data/mock-data';
-import { generateProductDescription, type GenerateProductDescriptionInput } from '@/ai/flows/generate-product-description-flow';
+import { generateProductDescription } from '@/ai/flows/generate-product-description-flow';
 import { storage } from '@/lib/firebase';
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { Progress } from "@/components/ui/progress";
@@ -47,7 +47,7 @@ export default function AdminProductUpload() {
   // State for form fields
   const [productName, setProductName] = useState<string>('');
   const [productDescription, setProductDescription] = useState<string>('');
-  const [productCategory, setProductCategory] = useState<string>(predefinedCategories[0] || '');
+  const [productCategory, setProductCategory] = useState<string>('');
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
@@ -66,7 +66,10 @@ export default function AdminProductUpload() {
     if (clothingTypes.length > 0 && !productName) {
       setProductName(clothingTypes[0]);
     }
-  }, [productName]);
+    if (predefinedCategories.length > 0 && !productCategory) {
+      setProductCategory(predefinedCategories[0]);
+    }
+  }, [productName, productCategory]);
 
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL"];
 
@@ -128,33 +131,10 @@ export default function AdminProductUpload() {
     setUploadProgress(null);
   }
 
-  const createProductEntry = (form: HTMLFormElement, imageUrl: string) => {
-    const formData = new FormData(form);
-    const newProduct: Product = {
-      id: Date.now().toString(),
-      name: productName,
-      description: productDescription,
-      price: parseFloat(formData.get('basePrice') as string) || 0,
-      stock: parseInt(formData.get('productStock') as string) || 0,
-      category: productCategory,
-      images: [imageUrl],
-      sizes: selectedSizes,
-      colors: selectedColors,
-      reviews: [],
-      mockSalesCount: 0,
-    };
-
-    addProduct(newProduct);
-    toast({
-      title: "Product Added",
-      description: `Product "${newProduct.name}" has been added successfully.`,
-    });
-    resetForm(form);
-  };
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
+    const formData = new FormData(form);
 
     if (!productName) {
       toast({ title: "Submission Error", description: "Product name is required.", variant: "destructive" });
@@ -164,6 +144,37 @@ export default function AdminProductUpload() {
       toast({ title: "Submission Error", description: "At least one product color is required.", variant: "destructive" });
       return;
     }
+
+    const processProductCreation = async (imageUrl: string) => {
+        // Omit `id` as Firestore will generate it.
+        const newProductData: Omit<Product, 'id'> = {
+          name: productName,
+          description: productDescription,
+          price: parseFloat(formData.get('basePrice') as string) || 0,
+          stock: parseInt(formData.get('productStock') as string) || 0,
+          category: productCategory,
+          images: [imageUrl],
+          sizes: selectedSizes,
+          colors: selectedColors,
+          reviews: [],
+          mockSalesCount: 0,
+        };
+
+        try {
+            await addProduct(newProductData);
+            toast({
+                title: "Product Added",
+                description: `Product "${newProductData.name}" has been added successfully.`,
+            });
+            resetForm(form);
+        } catch (error) {
+            console.error("Failed to add product:", error);
+            toast({ title: "Error", description: "Failed to add product to the database.", variant: "destructive" });
+        } finally {
+            setIsUploading(false);
+            setUploadProgress(null);
+        }
+    };
 
     if (mainImageFile) {
       setIsUploading(true);
@@ -185,13 +196,12 @@ export default function AdminProductUpload() {
         },
         async () => {
           const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          createProductEntry(form, downloadURL);
-          // State is reset in createProductEntry
+          await processProductCreation(downloadURL);
         }
       );
     } else {
       const placeholderUrl = `https://placehold.co/600x800.png?text=${encodeURIComponent(productName)}`;
-      createProductEntry(form, placeholderUrl);
+      await processProductCreation(placeholderUrl);
     }
   };
   

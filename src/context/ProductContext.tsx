@@ -2,36 +2,53 @@
 'use client';
 
 import type { Product } from '@/types';
-import { mockProducts as initialProducts } from '@/data/mock-data';
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, onSnapshot, doc, updateDoc, increment } from 'firebase/firestore';
 
 interface ProductContextType {
   products: Product[];
-  addProduct: (product: Product) => void;
-  updateProductSales: (productId: string, quantity: number) => void;
+  addProduct: (product: Omit<Product, 'id'>) => Promise<void>;
+  updateProductSales: (productId: string, quantity: number) => Promise<void>;
+  loading: boolean;
 }
 
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider = ({ children }: { children: ReactNode }) => {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const addProduct = (product: Product) => {
-    setProducts((prevProducts) => [product, ...prevProducts]);
+  useEffect(() => {
+    setLoading(true);
+    const unsubscribe = onSnapshot(collection(db, "products"), (snapshot) => {
+        const productsData = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        })) as Product[];
+        setProducts(productsData);
+        setLoading(false);
+    }, (error) => {
+        console.error("Error fetching products:", error);
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const addProduct = async (product: Omit<Product, 'id'>) => {
+    await addDoc(collection(db, 'products'), product);
   };
 
-  const updateProductSales = (productId: string, quantity: number) => {
-    setProducts((prevProducts) =>
-      prevProducts.map((p) =>
-        p.id === productId
-          ? { ...p, mockSalesCount: (p.mockSalesCount || 0) + quantity }
-          : p
-      )
-    );
+  const updateProductSales = async (productId: string, quantity: number) => {
+    const productDocRef = doc(db, 'products', productId);
+    await updateDoc(productDocRef, {
+      mockSalesCount: increment(quantity)
+    });
   };
 
   return (
-    <ProductContext.Provider value={{ products, addProduct, updateProductSales }}>
+    <ProductContext.Provider value={{ products, addProduct, updateProductSales, loading }}>
       {children}
     </ProductContext.Provider>
   );

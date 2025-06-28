@@ -45,9 +45,8 @@ export default function AccountPage() {
   const [signupEmail, setSignupEmail] = React.useState('');
   const [signupPassword, setSignupPassword] = React.useState('');
   
-  const userOrders: MockAdminOrder[] = user
-    ? orders.filter(order => order.customerEmail === user.email)
-    : [];
+  // The useOrders hook already filters orders based on the logged-in user
+  const userOrders = orders;
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,7 +196,7 @@ export default function AccountPage() {
                     <Card key={order.id} className="bg-muted/20 p-4 rounded-md">
                       <div className="flex justify-between items-start">
                         <div>
-                          <h3 className="font-semibold text-primary">Order #{order.id}</h3>
+                          <h3 className="font-semibold text-primary">Order #{order.id.substring(0, 8)}...</h3>
                           <p className="text-sm text-muted-foreground">Date: {new Date(order.date).toLocaleDateString()}</p>
                         </div>
                         <div className="text-right">
