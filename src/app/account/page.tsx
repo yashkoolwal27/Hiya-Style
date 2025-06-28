@@ -64,53 +64,52 @@ export default function AccountPage() {
     await signInWithEmail(loginEmail, loginPassword);
   };
 
-  const handleEmailSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendOtp = async () => {
     if (!signupFullName || !signupEmail || !signupPassword) {
       toast({ title: "Missing fields", description: "Please fill in all required fields.", variant: "destructive" });
       return;
     }
-
-    if (!otpSent) {
-      setIsProcessingSignup(true);
-      try {
-        await generateAndSendOtp({ email: signupEmail });
-        toast({ title: "OTP Sent", description: `An OTP has been sent to ${signupEmail}. Please check your inbox.` });
-        setOtpSent(true);
-      } catch (error: any) {
-        console.error("Error sending OTP:", error);
-        toast({ title: "OTP Error", description: error.message || "Failed to send OTP. Please try again.", variant: "destructive" });
-      } finally {
-        setIsProcessingSignup(false);
-      }
-      return; 
+    
+    setIsProcessingSignup(true);
+    try {
+      await generateAndSendOtp({ email: signupEmail });
+      toast({ title: "OTP Sent", description: `An OTP has been sent to ${signupEmail}. Please check your inbox.` });
+      setOtpSent(true);
+    } catch (error: any) {
+      console.error("Error sending OTP:", error);
+      toast({ title: "OTP Error", description: error.message || "Failed to send OTP. Please try again.", variant: "destructive" });
+    } finally {
+      setIsProcessingSignup(false);
     }
+  };
 
-    if (otpSent) {
-      if (!otp || otp.length !== 6) {
-          toast({ title: "Invalid OTP", description: "Please enter the 6-digit OTP you received.", variant: "destructive" });
-          return;
+  const handleVerifyAndCreateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!otp || otp.length !== 6) {
+        toast({ title: "Invalid OTP", description: "Please enter the 6-digit OTP you received.", variant: "destructive" });
+        return;
+    }
+    
+    setIsProcessingSignup(true);
+    try {
+      const result: any = await verifyOtp({ email: signupEmail, otp: otp });
+      if (result.data.success) {
+        toast({ title: "OTP Verified", description: "Your email has been verified. Creating your account..." });
+        await signUpWithEmail(signupEmail, signupPassword, signupFullName);
+        setSignupFullName('');
+        setSignupEmail('');
+        setSignupPassword('');
+        setOtp('');
+        setOtpSent(false);
+      } else {
+        throw new Error("Invalid OTP or verification failed.");
       }
-      setIsProcessingSignup(true);
-      try {
-        const result: any = await verifyOtp({ email: signupEmail, otp: otp });
-        if (result.data.success) {
-          toast({ title: "OTP Verified", description: "Your email has been verified. Creating your account..." });
-          await signUpWithEmail(signupEmail, signupPassword, signupFullName);
-          setSignupFullName('');
-          setSignupEmail('');
-          setSignupPassword('');
-          setOtp('');
-          setOtpSent(false);
-        } else {
-          throw new Error("Invalid OTP or verification failed.");
-        }
-      } catch (error: any) {
-          console.error("Error verifying OTP or signing up:", error);
-          toast({ title: "Verification Failed", description: error.message || "The OTP is incorrect or has expired.", variant: "destructive" });
-      } finally {
-          setIsProcessingSignup(false);
-      }
+    } catch (error: any) {
+        console.error("Error verifying OTP or signing up:", error);
+        toast({ title: "Verification Failed", description: error.message || "The OTP is incorrect or has expired.", variant: "destructive" });
+    } finally {
+        setIsProcessingSignup(false);
     }
   };
 
@@ -159,7 +158,7 @@ export default function AccountPage() {
                 </form>
               </TabsContent>
               <TabsContent value="signup" className="space-y-4 pt-4">
-                <form onSubmit={handleEmailSignup} className="space-y-6">
+                <form onSubmit={handleVerifyAndCreateAccount} className="space-y-6">
                   <div>
                     <Label htmlFor="name-signup">Full Name</Label>
                     <Input id="name-signup" type="text" placeholder="Your Name" value={signupFullName} onChange={(e) => setSignupFullName(e.target.value)} required disabled={otpSent} />
@@ -173,17 +172,23 @@ export default function AccountPage() {
                     <Input id="password-signup" type="password" placeholder="Create a password (min. 6 characters)" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required disabled={otpSent} />
                   </div>
 
-                  {otpSent && (
-                    <div>
-                      <Label htmlFor="otp-signup">Enter 6-Digit OTP</Label>
-                      <Input id="otp-signup" type="text" placeholder="123456" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value)} required />
-                    </div>
+                  {!otpSent ? (
+                    <Button type="button" onClick={handleSendOtp} className="w-full" disabled={isProcessingSignup || !signupFullName || !signupEmail || !signupPassword}>
+                      {isProcessingSignup ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
+                      Send OTP
+                    </Button>
+                  ) : (
+                    <>
+                      <div>
+                        <Label htmlFor="otp-signup">Enter 6-Digit OTP</Label>
+                        <Input id="otp-signup" type="text" placeholder="123456" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value)} required />
+                      </div>
+                      <Button type="submit" className="w-full" disabled={isProcessingSignup}>
+                        {isProcessingSignup ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
+                        Verify & Create Account
+                      </Button>
+                    </>
                   )}
-
-                  <Button type="submit" className="w-full" disabled={isProcessingSignup}>
-                    {isProcessingSignup ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
-                    {otpSent ? "Verify & Create Account" : "Create Account"}
-                  </Button>
                 </form>
               </TabsContent>
             </Tabs>
@@ -327,3 +332,5 @@ export default function AccountPage() {
     </div>
   );
 }
+
+    
