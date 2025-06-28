@@ -42,7 +42,7 @@ export default function Navbar() {
   // Determine which links to show in the mobile menu's main section
   const mobileNavLinks = user?.isAdmin ? adminMobileNavLinks : baseNavLinks;
   
-  const logoUrl = "https://firebasestorage.googleapis.com/v0/b/hiya-style-ai.firebasestorage.app/o/logo.png?alt=media&token=eb068fb4-2296-4fab-8a53-50f32190643f";
+  const logoUrl = "https://firebasestorage.googleapis.com/v0/b/hiya-style-ai.firebasestorage.app/o/logo.png?alt=media&token=1bc09778-3bf3-482e-b2f2-2ccf0502a52f";
 
   return (
     <header className="bg-card shadow-md sticky top-0 z-50">
