@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText, Loader2, Mail, User } from 'lucide-react'; // Removed KeyRound, Send
+import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText, Loader2, Mail, User } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import type { MockAdminOrder } from '@/types';
@@ -14,7 +14,10 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOrders } from '@/context/OrderContext';
-// Removed useToast as it's handled in AuthContext
+import { useToast } from '@/hooks/use-toast';
+import { getFunctions, httpsCallable } from "firebase/functions";
+import { app } from '@/lib/firebase';
+
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" width="20" height="20" {...props}>
@@ -35,6 +38,7 @@ const FacebookIcon = (props: React.SVGProps<SVGSVGElement>) => (
 export default function AccountPage() {
   const { user, logout, signInWithGoogle, signInWithFacebook, signInWithEmail, signUpWithEmail, loadingAuth } = useAuth();
   const { orders } = useOrders();
+  const { toast } = useToast();
 
   // Login form states
   const [loginEmail, setLoginEmail] = React.useState('');
@@ -44,9 +48,16 @@ export default function AccountPage() {
   const [signupFullName, setSignupFullName] = React.useState('');
   const [signupEmail, setSignupEmail] = React.useState('');
   const [signupPassword, setSignupPassword] = React.useState('');
+  const [otp, setOtp] = React.useState('');
+  const [otpSent, setOtpSent] = React.useState(false);
+  const [isProcessingSignup, setIsProcessingSignup] = React.useState(false);
   
-  // The useOrders hook already filters orders based on the logged-in user
   const userOrders = orders;
+  
+  const functions = getFunctions(app);
+  const generateAndSendOtp = httpsCallable(functions, 'generateAndSendOtp');
+  const verifyOtp = httpsCallable(functions, 'verifyOtp');
+
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,17 +66,60 @@ export default function AccountPage() {
 
   const handleEmailSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    await signUpWithEmail(signupEmail, signupPassword, signupFullName);
-    // Reset signup form states after attempting signup
-    setSignupFullName('');
-    setSignupEmail('');
-    setSignupPassword('');
+    if (!signupFullName || !signupEmail || !signupPassword) {
+      toast({ title: "Missing fields", description: "Please fill in all required fields.", variant: "destructive" });
+      return;
+    }
+
+    if (!otpSent) {
+      setIsProcessingSignup(true);
+      try {
+        await generateAndSendOtp({ email: signupEmail });
+        toast({ title: "OTP Sent", description: `An OTP has been sent to ${signupEmail}. Please check your inbox.` });
+        setOtpSent(true);
+      } catch (error: any) {
+        console.error("Error sending OTP:", error);
+        toast({ title: "OTP Error", description: error.message || "Failed to send OTP. Please try again.", variant: "destructive" });
+      } finally {
+        setIsProcessingSignup(false);
+      }
+      return; 
+    }
+
+    if (otpSent) {
+      if (!otp || otp.length !== 6) {
+          toast({ title: "Invalid OTP", description: "Please enter the 6-digit OTP you received.", variant: "destructive" });
+          return;
+      }
+      setIsProcessingSignup(true);
+      try {
+        const result: any = await verifyOtp({ email: signupEmail, otp: otp });
+        if (result.data.success) {
+          toast({ title: "OTP Verified", description: "Your email has been verified. Creating your account..." });
+          await signUpWithEmail(signupEmail, signupPassword, signupFullName);
+          setSignupFullName('');
+          setSignupEmail('');
+          setSignupPassword('');
+          setOtp('');
+          setOtpSent(false);
+        } else {
+          throw new Error("Invalid OTP or verification failed.");
+        }
+      } catch (error: any) {
+          console.error("Error verifying OTP or signing up:", error);
+          toast({ title: "Verification Failed", description: error.message || "The OTP is incorrect or has expired.", variant: "destructive" });
+      } finally {
+          setIsProcessingSignup(false);
+      }
+    }
   };
 
-  if (loadingAuth) {
+
+  if (loadingAuth || isProcessingSignup) {
     return (
       <div className="flex justify-center items-center py-12 min-h-[calc(100vh-200px)]">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        {isProcessingSignup && <p className="ml-4 text-lg">Processing your request...</p>}
       </div>
     );
   }
@@ -108,18 +162,27 @@ export default function AccountPage() {
                 <form onSubmit={handleEmailSignup} className="space-y-6">
                   <div>
                     <Label htmlFor="name-signup">Full Name</Label>
-                    <Input id="name-signup" type="text" placeholder="Your Name" value={signupFullName} onChange={(e) => setSignupFullName(e.target.value)} required />
+                    <Input id="name-signup" type="text" placeholder="Your Name" value={signupFullName} onChange={(e) => setSignupFullName(e.target.value)} required disabled={otpSent} />
                   </div>
                   <div>
                     <Label htmlFor="email-signup">Email</Label>
-                    <Input id="email-signup" type="email" placeholder="you@example.com" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required />
+                    <Input id="email-signup" type="email" placeholder="you@example.com" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required disabled={otpSent}/>
                   </div>
                   <div>
                     <Label htmlFor="password-signup">Password</Label>
-                    <Input id="password-signup" type="password" placeholder="Create a password (min. 6 characters)" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required />
+                    <Input id="password-signup" type="password" placeholder="Create a password (min. 6 characters)" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required disabled={otpSent} />
                   </div>
-                  <Button type="submit" className="w-full">
-                    <User className="mr-2 h-4 w-4" /> Create Account
+
+                  {otpSent && (
+                    <div>
+                      <Label htmlFor="otp-signup">Enter 6-Digit OTP</Label>
+                      <Input id="otp-signup" type="text" placeholder="123456" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value)} required />
+                    </div>
+                  )}
+
+                  <Button type="submit" className="w-full" disabled={isProcessingSignup}>
+                    {isProcessingSignup ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
+                    {otpSent ? "Verify & Create Account" : "Create Account"}
                   </Button>
                 </form>
               </TabsContent>
