@@ -11,7 +11,7 @@ import { useState, useMemo } from 'react';
 
 export default function HomePage() {
   const { products } = useProducts();
-  const campaignCategories = ["All Category", "Western wear", "Accessories"];
+  const campaignCategories = ["All Category", "One Piece Dress", "Co-ord Sets", "Hair Accessories", "Ear Rings"];
   const [activeCategory, setActiveCategory] = useState(campaignCategories[0]);
 
   const campaignProducts = useMemo(() => {
