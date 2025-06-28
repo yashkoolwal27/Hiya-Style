@@ -9,7 +9,7 @@ export interface Review {
 }
 
 export interface Product {
-  id: string;
+  id:string;
   name: string;
   description: string;
   price: number;
@@ -20,6 +20,7 @@ export interface Product {
   reviews: Review[];
   stock: number;
   mockSalesCount?: number;
+  gender?: 'Men' | 'Woman' | 'Unisex' | null;
 }
 
 export interface CartItem extends Product {

@@ -50,7 +50,7 @@ export default function AdminProductUpload() {
   const [productCategory, setProductCategory] = useState<string>('');
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
-  const [selectedGender, setSelectedGender] = useState<string | null>(null);
+  const [selectedGender, setSelectedGender] = useState<'Men' | 'Woman' | 'Unisex' | null>(null);
 
   // State for image handling
   const [mainImageFile, setMainImageFile] = useState<File | null>(null);
@@ -156,6 +156,7 @@ export default function AdminProductUpload() {
           images: [imageUrl],
           sizes: selectedSizes,
           colors: selectedColors,
+          gender: selectedGender,
           reviews: [],
           mockSalesCount: 0,
         };
@@ -282,7 +283,7 @@ export default function AdminProductUpload() {
                   </div>
                   <div>
                     <Label className="mb-2 block font-medium">Gender <span className="text-sm text-muted-foreground font-normal">(Pick Available Gender)</span></Label>
-                    <RadioGroup name="productGender" onValueChange={setSelectedGender} value={selectedGender || ""} className="flex gap-4 items-center">
+                    <RadioGroup name="productGender" onValueChange={(value) => setSelectedGender(value as any)} value={selectedGender || ""} className="flex gap-4 items-center">
                       {['Men', 'Woman', 'Unisex'].map(gender => (
                         <div key={gender} className="flex items-center space-x-2">
                           <RadioGroupItem value={gender} id={`gender${gender}`} />
