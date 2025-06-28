@@ -17,7 +17,7 @@ export default function HomePage() {
       {/* Hero Section */}
       <section className="relative h-[70vh] min-h-[550px] flex items-center justify-center text-center text-white overflow-hidden">
         <Image
-          src="https://placehold.co/1920x1080.png"
+          src="https://firebasestorage.googleapis.com/v0/b/hiya-style-ai.firebasestorage.app/o/back.png?alt=media&token=f244a77f-c2ab-4feb-9c4a-a00e83b7999b"
           alt="Fashionable background offer"
           layout="fill"
           objectFit="cover"
