@@ -26,10 +26,9 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Belleza&display=swap" rel="stylesheet" />
-        <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-body antialiased flex flex-col min-h-screen">
+      <body className="font-body antialiased flex flex-col min-h-screen bg-background">
         <AuthProvider>
           <OrderProvider>
             <ProductProvider>
@@ -37,7 +36,7 @@ export default function RootLayout({
                 <CartProvider>
                   <Navbar />
                   <AuthGuard>
-                    <main className="flex-grow container mx-auto px-4 py-8">
+                    <main className="flex-grow">
                       {children}
                     </main>
                   </AuthGuard>
