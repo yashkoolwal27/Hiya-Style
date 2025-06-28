@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -16,56 +15,47 @@ export default function HomePage() {
   return (
     <div className="space-y-16 md:space-y-24">
       {/* Hero Section */}
-      <section className="bg-secondary">
-        <div className="container mx-auto px-4 py-12 md:py-20">
-            <div className="grid md:grid-cols-2 gap-8 items-center">
-                <div className="relative">
-                    <Button variant="ghost" size="icon" className="absolute -left-4 top-1/2 -translate-y-1/2 hidden md:inline-flex bg-white/50 hover:bg-white/80">
-                        <ChevronLeft className="h-6 w-6" />
+      <section className="relative h-[70vh] min-h-[550px] flex items-center justify-center text-center text-white overflow-hidden">
+        <Image
+          src="https://placehold.co/1920x1080.png"
+          alt="Fashionable background offer"
+          layout="fill"
+          objectFit="cover"
+          className="z-0"
+          data-ai-hint="fashion sale model"
+          priority
+        />
+        <div className="absolute inset-0 bg-black/50 z-10"></div>
+        
+        <div className="relative z-20 container mx-auto px-4">
+            <div className="space-y-6 max-w-2xl mx-auto">
+                <h1 className="text-4xl md:text-6xl font-bold">
+                    The Greatest <span className="text-primary">Offer</span>
+                </h1>
+                <ul className="space-y-2 inline-block text-left text-lg">
+                    <li className="flex items-center gap-2">
+                        <ArrowRight className="h-5 w-5 text-primary" />
+                        Valid until the end of August
+                    </li>
+                    <li className="flex items-center gap-2">
+                        <ArrowRight className="h-5 w-5 text-primary" />
+                        Limited edition available
+                    </li>
+                    <li className="flex items-center gap-2">
+                        <ArrowRight className="h-5 w-5 text-primary" />
+                        Choose from a wide range of colors
+                    </li>
+                    <li className="flex items-center gap-2">
+                        <ArrowRight className="h-5 w-5 text-primary" />
+                        All sizes included
+                    </li>
+                </ul>
+                <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <Button size="lg" className="font-semibold">
+                        ON SALE NOW <ArrowRight className="ml-2 h-5 w-5" />
                     </Button>
-                    <div className="space-y-6 text-center md:text-left">
-                        <h1 className="text-4xl md:text-6xl font-bold text-foreground">
-                            The Greatest <span className="text-primary">Offer</span>
-                        </h1>
-                        <ul className="space-y-2 inline-block text-left text-muted-foreground">
-                            <li className="flex items-center gap-2">
-                                <ArrowRight className="h-5 w-5 text-primary" />
-                                Valid until the end of August
-                            </li>
-                            <li className="flex items-center gap-2">
-                                <ArrowRight className="h-5 w-5 text-primary" />
-                                Limited edition available
-                            </li>
-                            <li className="flex items-center gap-2">
-                                <ArrowRight className="h-5 w-5 text-primary" />
-                                Choose from a wide range of colors
-                            </li>
-                            <li className="flex items-center gap-2">
-                                <ArrowRight className="h-5 w-5 text-primary" />
-                                All sizes included
-                            </li>
-                        </ul>
-                        <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-                            <Button size="lg" className="font-semibold">
-                                ON SALE NOW <ArrowRight className="ml-2 h-5 w-5" />
-                            </Button>
-                            <Button size="lg" variant="outline" className="font-semibold border-primary text-primary hover:bg-primary/10">
-                                MORE OFFERS
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-                <div className="relative flex justify-center items-center">
-                     <Image
-                        src="https://placehold.co/600x600.png"
-                        alt="Man wearing a customizable t-shirt"
-                        width={500}
-                        height={500}
-                        className="rounded-lg"
-                        data-ai-hint="man tshirt design"
-                    />
-                    <Button variant="ghost" size="icon" className="absolute -right-4 top-1/2 -translate-y-1/2 hidden md:inline-flex bg-white/50 hover:bg-white/80">
-                        <ChevronRight className="h-6 w-6" />
+                    <Button size="lg" variant="outline" className="font-semibold border-white text-white hover:bg-white/10 hover:text-white hover:border-white">
+                        MORE OFFERS
                     </Button>
                 </div>
             </div>
