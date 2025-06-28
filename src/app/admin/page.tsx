@@ -16,8 +16,8 @@ function AdminPanelContent() {
     const searchParams = useSearchParams();
     const view = searchParams.get('view') as AdminView | null;
 
-    // Determine the active view based on the URL, defaulting to 'addProduct'
-    const activeView = (view && ['addProduct', 'leaderboard', 'orders'].includes(view)) ? view : 'addProduct';
+    // Determine the active view based on the URL, defaulting to 'orders'
+    const activeView = (view && ['addProduct', 'leaderboard', 'orders'].includes(view)) ? view : 'orders';
 
     const renderView = () => {
         switch (activeView) {
@@ -28,7 +28,7 @@ function AdminPanelContent() {
             case 'orders':
                 return <AdminManageOrders />;
             default:
-                return <AdminProductUpload />;
+                return <AdminManageOrders />;
         }
     };
 
