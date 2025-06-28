@@ -3,14 +3,25 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
-import { ArrowRight, ChevronLeft, ChevronRight, PlayCircle } from 'lucide-react';
+import { ArrowRight, PlayCircle } from 'lucide-react';
 import { useProducts } from '@/context/ProductContext';
 import CampaignCard from '@/components/products/CampaignCard';
+import { useState, useMemo } from 'react';
 
 export default function HomePage() {
   const { products } = useProducts();
-  const featuredProducts = products.slice(0, 8); // Show up to 8 products
-  const campaignCategories = ["Featured", "WESTERN", "Sports", "Music", "Youtube", "Art", "Typography"];
+  const campaignCategories = ["Featured", "Western wears", "Accessories"];
+  const [activeCategory, setActiveCategory] = useState(campaignCategories[0]);
+
+  const campaignProducts = useMemo(() => {
+    if (activeCategory === "Featured") {
+      // Show a mix of up to 4 products for the "Featured" tab.
+      return products.slice(0, 4);
+    }
+    // Filter by the active category name, case-insensitive.
+    return products.filter(p => p.category.toLowerCase() === activeCategory.toLowerCase());
+  }, [products, activeCategory]);
+
 
   return (
     <div className="space-y-16 md:space-y-24">
@@ -63,16 +74,17 @@ export default function HomePage() {
       </section>
 
       {/* Featured Campaigns Section */}
-      {featuredProducts.length > 0 && (
+      {products.length > 0 && (
         <section className="container mx-auto px-4">
           <div className="flex flex-col items-center text-center mb-8 md:mb-12">
             <div className="border-b-2 border-primary mb-4">
               <div className="flex flex-wrap justify-center -mb-px">
-                {campaignCategories.map((category, index) => (
+                {campaignCategories.map((category) => (
                   <Button
                     key={category}
                     variant="ghost"
-                    className={`py-2 px-4 text-sm md:text-base font-semibold rounded-none ${index === 0 ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'}`}
+                    onClick={() => setActiveCategory(category)}
+                    className={`py-2 px-4 text-sm md:text-base font-semibold rounded-none ${activeCategory === category ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'}`}
                   >
                     {category.toUpperCase()}
                   </Button>
@@ -81,11 +93,19 @@ export default function HomePage() {
             </div>
             <h2 className="text-3xl md:text-4xl font-bold mt-2">Featured Campaigns</h2>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 gap-y-8">
-            {featuredProducts.map((product) => (
-              <CampaignCard key={product.id} product={product} />
-            ))}
-          </div>
+          
+          {campaignProducts.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 gap-y-8">
+              {campaignProducts.map((product) => (
+                <CampaignCard key={product.id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-10">
+              <p className="text-muted-foreground">No products found in the "{activeCategory}" category.</p>
+            </div>
+          )}
+
           <div className="text-center mt-12">
             <Link href="/products" passHref>
               <Button size="lg" variant="outline" className="font-semibold border-2 border-primary text-primary hover:bg-primary/10">
