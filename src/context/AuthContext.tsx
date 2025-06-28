@@ -18,6 +18,7 @@ import {
   type User as FirebaseUser 
 } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
+import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
   user: User | null;
@@ -53,6 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const { toast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
@@ -104,6 +106,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
+      router.push('/');
     } catch (error: any) {
       console.error("Google Sign-In Error:", error);
       toast({
@@ -126,6 +129,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
        if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
+      router.push('/');
     } catch (error: any)      {
       console.error("Facebook Sign-In Error:", error);
       if (error.code === 'auth/account-exists-with-different-credential') {
@@ -155,6 +159,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
         toast({ title: "Admin Access", description: "Admin privileges granted." });
       }
+      router.push('/');
     } catch (error: any) {
       console.error("Email Sign-In Error:", error);
       let userFriendlyMessage = "An unexpected error occurred. Please try again.";
@@ -204,6 +209,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         description: `Welcome, ${name}! A verification email has been sent to ${email}. Please check your inbox.`,
         duration: 10000 // Longer duration for this important message
       });
+      router.push('/');
     } catch (error: any) {
       console.error("Email Sign-Up Error:", error);
       let userFriendlyMessage = "Could not create account. Please try again.";
