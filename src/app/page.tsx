@@ -112,10 +112,10 @@ export default function HomePage() {
             <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
                 <div className="relative group cursor-pointer">
                     <Image 
-                        src="https://placehold.co/800x600.png"
+                        src="https://placehold.co/816x466.png"
                         alt="Starting a campaign video thumbnail"
-                        width={800}
-                        height={600}
+                        width={816}
+                        height={466}
                         className="rounded-lg shadow-xl"
                         data-ai-hint="fashion campaign video"
                     />
