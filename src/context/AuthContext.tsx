@@ -37,6 +37,7 @@ const ADMIN_EMAIL = 'Yashkoolwal001@gmail.com'; // Updated Admin Email
 const saveUserToFirestore = async (firebaseUser: FirebaseUser) => {
   if (!firebaseUser) return;
   const userRef = doc(db, "users", firebaseUser.uid);
+  const isAdmin = firebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
   try {
     await setDoc(userRef, {
       uid: firebaseUser.uid,
@@ -44,6 +45,7 @@ const saveUserToFirestore = async (firebaseUser: FirebaseUser) => {
       name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
       photoURL: firebaseUser.photoURL,
       emailVerified: firebaseUser.emailVerified,
+      isAdmin: isAdmin, // Save admin status to Firestore
     }, { merge: true });
   } catch (error) {
     console.error("Error saving user to Firestore:", error);
