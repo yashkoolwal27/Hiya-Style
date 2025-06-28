@@ -6,6 +6,7 @@ admin.initializeApp();
 const db = admin.firestore();
 
 // Secure config vars (set in terminal: firebase functions:config:set gmail.email="" gmail.password="")
+// The transporter is initialized on deployment. If config is missing, it will fail at runtime.
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
@@ -15,6 +16,16 @@ const transporter = nodemailer.createTransport({
 });
 
 exports.generateAndSendOtp = functions.https.onCall(async (data, context) => {
+  const gmailEmail = functions.config().gmail.email;
+  const gmailPassword = functions.config().gmail.password;
+
+  // Check if the necessary configuration is available.
+  if (!gmailEmail || !gmailPassword) {
+    console.error("FATAL: Gmail credentials are not set in Firebase Functions config. Use 'firebase functions:config:set gmail.email=\"...\" gmail.password=\"...\"'");
+    // Throw a specific error that the client can understand.
+    throw new functions.https.HttpsError('failed-precondition', 'The server configuration for sending emails is incomplete. Please contact support.');
+  }
+
   const email = data.email;
   if (!email) {
     throw new functions.https.HttpsError('invalid-argument', 'The function must be called with an email.');
@@ -36,7 +47,7 @@ exports.generateAndSendOtp = functions.https.onCall(async (data, context) => {
 
     // Send Email
     const mailOptions = {
-      from: `"OTP Verification" <${functions.config().gmail.email}>`,
+      from: `"OTP Verification" <${gmailEmail}>`,
       to: email,
       subject: "Your OTP Code",
       html: `<h2>Your OTP Code is: ${otp}</h2><p>This code will expire in 10 minutes.</p>`,
@@ -47,7 +58,8 @@ exports.generateAndSendOtp = functions.https.onCall(async (data, context) => {
 
   } catch (error) {
     console.error("Error generating or sending OTP:", error);
-    throw new functions.https.HttpsError('internal', 'Unable to generate or send OTP.', error);
+    // This will catch other errors, like if Gmail auth fails due to incorrect password.
+    throw new functions.https.HttpsError('internal', 'A problem occurred while trying to send the OTP email.', error);
   }
 });
 
