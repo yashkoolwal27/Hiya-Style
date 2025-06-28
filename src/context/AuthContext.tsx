@@ -8,7 +8,7 @@ import { auth, db } from '@/lib/firebase';
 import { 
   GoogleAuthProvider,
   FacebookAuthProvider,
-  signInWithPopup, 
+  signInWithRedirect,
   signOut, 
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -83,6 +83,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               emailVerified: refreshedFirebaseUser.emailVerified,
             };
             setUser(appUser);
+            // This is a good place to toast a welcome message after a redirect login
+            // But we need to avoid toasting on every page load.
+            // For now, we'll let the UI change be the indicator of login.
         } else {
              // If refreshedFirebaseUser is null after reload, treat as logged out
              setUser(null); 
@@ -100,13 +103,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const provider = new GoogleAuthProvider();
     try {
       setLoadingAuth(true);
-      const result = await signInWithPopup(auth, provider);
-      // onAuthStateChanged will handle user state update, Firestore save and admin check
-      toast({ title: "Sign-In Successful", description: `Welcome, ${result.user.displayName || result.user.email}!` });
-      if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-        toast({ title: "Admin Access", description: "Admin privileges granted." });
-      }
-      router.push('/');
+      await signInWithRedirect(auth, provider);
+      // The page will now redirect. onAuthStateChanged will handle the user state update upon return.
     } catch (error: any) {
       console.error("Google Sign-In Error:", error);
       toast({
@@ -114,8 +112,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         description: error.message || "Could not sign in with Google. Please try again.",
         variant: "destructive",
       });
-    } finally {
-      // setLoadingAuth(false) is handled by onAuthStateChanged
+      setLoadingAuth(false);
     }
   };
 
@@ -123,13 +120,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const provider = new FacebookAuthProvider();
     try {
       setLoadingAuth(true);
-      const result = await signInWithPopup(auth, provider);
-      // onAuthStateChanged will handle user state update, Firestore save and admin check
-      toast({ title: "Sign-In Successful", description: `Welcome, ${result.user.displayName || result.user.email}!` });
-       if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-        toast({ title: "Admin Access", description: "Admin privileges granted." });
-      }
-      router.push('/');
+      await signInWithRedirect(auth, provider);
+      // The page will now redirect. onAuthStateChanged will handle the user state update upon return.
     } catch (error: any)      {
       console.error("Facebook Sign-In Error:", error);
       if (error.code === 'auth/account-exists-with-different-credential') {
@@ -145,8 +137,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           variant: "destructive",
         });
       }
-    } finally {
-      // setLoadingAuth(false) is handled by onAuthStateChanged
+      setLoadingAuth(false);
     }
   };
 
@@ -267,5 +258,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-    
