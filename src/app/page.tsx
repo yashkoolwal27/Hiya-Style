@@ -1,13 +1,16 @@
 
+'use client';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import ProductCard from '@/components/products/ProductCard';
-import { mockProducts } from '@/data/mock-data';
 import Image from 'next/image';
 import { Sparkles, ShoppingBag } from 'lucide-react';
+import { useProducts } from '@/context/ProductContext';
 
 export default function HomePage() {
-  const featuredProducts = mockProducts.slice(0, 4); // Show first 4 products as featured
+  const { products } = useProducts();
+  const featuredProducts = products.slice(0, 4); // Show first 4 products as featured
 
   return (
     <div className="space-y-16">
@@ -137,4 +140,3 @@ function TruckIcon(props: React.SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
-

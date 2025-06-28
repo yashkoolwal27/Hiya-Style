@@ -2,14 +2,15 @@
 'use client';
 
 import type { Product } from '@/types';
-import { mockProducts } from '@/data/mock-data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
 import Link from 'next/link';
 import { TrendingUp, Award } from 'lucide-react';
+import { useProducts } from '@/context/ProductContext';
 
 export default function AdminProductLeaderboard() {
-  const sortedProductsBySales = [...mockProducts] 
+  const { products } = useProducts();
+  const sortedProductsBySales = [...products] 
     .filter(p => p.mockSalesCount && p.mockSalesCount > 0)
     .sort((a, b) => (b.mockSalesCount || 0) - (a.mockSalesCount || 0))
     .slice(0, 10); 

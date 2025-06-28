@@ -2,19 +2,21 @@
 'use client'; // Make this a Client Component
 
 import ProductCard from '@/components/products/ProductCard';
-import { mockProducts, categories } from '@/data/mock-data';
+import { categories } from '@/data/mock-data';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { FilterIcon, SearchIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation'; // Import useSearchParams
+import { useProducts } from '@/context/ProductContext';
 
 export default function ProductsPage() {
+  const { products } = useProducts();
   const searchParams = useSearchParams(); // Use the hook
   const query = searchParams.get('query') || '';
   const selectedCategory = searchParams.get('category') || 'all';
 
-  const filteredProducts = mockProducts.filter(product => {
+  const filteredProducts = products.filter(product => {
     const matchesQuery = query ? product.name.toLowerCase().includes(query.toLowerCase()) || product.description.toLowerCase().includes(query.toLowerCase()) : true;
     const matchesCategory = selectedCategory !== 'all' ? product.category === selectedCategory : true;
     return matchesQuery && matchesCategory;

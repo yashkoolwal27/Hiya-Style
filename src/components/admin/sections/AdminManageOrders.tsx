@@ -2,7 +2,6 @@
 'use client';
 
 import type { MockAdminOrder } from '@/types';
-import { allMockAdminOrders } from '@/data/mock-data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,16 +11,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCap
 import { ListOrdered, Search, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useOrders } from '@/context/OrderContext';
 
 export default function AdminManageOrders() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
-  const [orders, setOrders] = useState<MockAdminOrder[]>(allMockAdminOrders);
+  const { orders, updateOrderStatus } = useOrders();
 
   const handleOrderStatusChange = (orderId: string, newStatus: MockAdminOrder['status']) => {
-    setOrders(prevOrders => prevOrders.map(order => 
-      order.id === orderId ? { ...order, status: newStatus } : order
-    ));
+    updateOrderStatus(orderId, newStatus);
     toast({
       title: "Order Status Updated",
       description: `Order ${orderId} status changed to ${newStatus}. (Mock action)`,

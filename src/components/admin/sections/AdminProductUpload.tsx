@@ -2,7 +2,6 @@
 'use client';
 
 import type { Product } from '@/types';
-import { mockProducts } from '@/data/mock-data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +18,7 @@ import { generateProductDescription, type GenerateProductDescriptionInput } from
 import { storage } from '@/lib/firebase';
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { Progress } from "@/components/ui/progress";
+import { useProducts } from '@/context/ProductContext';
 
 const clothingTypes = [
   "Summer Dress", "Winter Coat", "Casual T-Shirt", "Formal Blouse", "Skinny Jeans", 
@@ -42,6 +42,7 @@ const predefinedColorsList = [
 
 export default function AdminProductUpload() {
   const { toast } = useToast();
+  const { addProduct } = useProducts();
   
   // State for form fields
   const [productName, setProductName] = useState<string>('');
@@ -143,7 +144,7 @@ export default function AdminProductUpload() {
       mockSalesCount: 0,
     };
 
-    mockProducts.unshift(newProduct);
+    addProduct(newProduct);
     toast({
       title: "Product Added",
       description: `Product "${newProduct.name}" has been added successfully.`,
@@ -345,7 +346,7 @@ export default function AdminProductUpload() {
                     <Select name="productCategory" value={productCategory} onValueChange={setProductCategory} required>
                       <SelectTrigger id="productCategory" className="mt-1"><SelectValue placeholder="Select a category" /></SelectTrigger>
                       <SelectContent>
-                        {Array.from(new Set(mockProducts.map(p => p.category).concat(predefinedCategories))).filter(cat => cat).map(cat => (
+                        {predefinedCategories.map(cat => (
                           <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                         ))}
                       </SelectContent>

@@ -11,13 +11,16 @@ import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { allMockAdminOrders, mockProducts } from '@/data/mock-data'; // Import for modification
 import type { MockAdminOrder } from '@/types';
+import { useProducts } from '@/context/ProductContext';
+import { useOrders } from '@/context/OrderContext';
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, clearCart } = useCart();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { updateProductSales } = useProducts();
+  const { orders, addOrder } = useOrders();
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const estimatedTax = subtotal * 0.08; // Example 8% tax
@@ -44,7 +47,7 @@ export default function CartPage() {
     }
 
     // Create a new mock admin order
-    const newOrderId = `ORD${(allMockAdminOrders.length + 1).toString().padStart(3, '0')}-${Date.now().toString().slice(-4)}`;
+    const newOrderId = `ORD${(orders.length + 1).toString().padStart(3, '0')}-${Date.now().toString().slice(-4)}`;
     const newOrder: MockAdminOrder = {
       id: newOrderId,
       customerName: user.name,
@@ -57,14 +60,11 @@ export default function CartPage() {
     };
 
     // Add to global mock orders
-    allMockAdminOrders.push(newOrder);
+    addOrder(newOrder);
 
     // Update mockSalesCount for products
     cart.forEach(cartItem => {
-      const productIndex = mockProducts.findIndex(p => p.id === cartItem.id);
-      if (productIndex > -1) {
-        mockProducts[productIndex].mockSalesCount = (mockProducts[productIndex].mockSalesCount || 0) + cartItem.quantity;
-      }
+      updateProductSales(cartItem.id, cartItem.quantity);
     });
 
     clearCart(); // Clear the user's cart
@@ -201,4 +201,3 @@ export default function CartPage() {
     </div>
   );
 }
-

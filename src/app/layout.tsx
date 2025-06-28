@@ -8,6 +8,8 @@ import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { AuthProvider } from '@/context/AuthContext';
 import AuthGuard from '@/components/layout/AuthGuard';
+import { ProductProvider } from '@/context/ProductContext';
+import { OrderProvider } from '@/context/OrderContext';
 
 export const metadata: Metadata = {
   title: 'Hiya Style',
@@ -29,21 +31,24 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased flex flex-col min-h-screen">
         <AuthProvider>
-          <WishlistProvider>
-            <CartProvider>
-              <Navbar />
-              <AuthGuard>
-                <main className="flex-grow container mx-auto px-4 py-8">
-                  {children}
-                </main>
-              </AuthGuard>
-              <Footer />
-              <Toaster />
-            </CartProvider>
-          </WishlistProvider>
+          <OrderProvider>
+            <ProductProvider>
+              <WishlistProvider>
+                <CartProvider>
+                  <Navbar />
+                  <AuthGuard>
+                    <main className="flex-grow container mx-auto px-4 py-8">
+                      {children}
+                    </main>
+                  </AuthGuard>
+                  <Footer />
+                  <Toaster />
+                </CartProvider>
+              </WishlistProvider>
+            </ProductProvider>
+          </OrderProvider>
         </AuthProvider>
       </body>
     </html>
   );
 }
-

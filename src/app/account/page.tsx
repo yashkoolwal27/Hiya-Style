@@ -9,11 +9,11 @@ import { UserCircle, Edit3, LogOut, ShoppingBag, Heart, Settings, FileText, Load
 import Link from 'next/link';
 import * as React from 'react';
 import type { MockAdminOrder } from '@/types';
-import { allMockAdminOrders } from '@/data/mock-data';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useOrders } from '@/context/OrderContext';
 // Removed useToast as it's handled in AuthContext
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -34,6 +34,7 @@ const FacebookIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 export default function AccountPage() {
   const { user, logout, signInWithGoogle, signInWithFacebook, signInWithEmail, signUpWithEmail, loadingAuth } = useAuth();
+  const { orders } = useOrders();
 
   // Login form states
   const [loginEmail, setLoginEmail] = React.useState('');
@@ -45,7 +46,7 @@ export default function AccountPage() {
   const [signupPassword, setSignupPassword] = React.useState('');
   
   const userOrders: MockAdminOrder[] = user
-    ? allMockAdminOrders.filter(order => order.customerEmail === user.email)
+    ? orders.filter(order => order.customerEmail === user.email)
     : [];
 
   const handleEmailLogin = async (e: React.FormEvent) => {
@@ -264,4 +265,3 @@ export default function AccountPage() {
     </div>
   );
 }
-

@@ -3,7 +3,6 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { mockProducts } from '@/data/mock-data';
 import type { Product } from '@/types';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/context/CartContext';
@@ -14,9 +13,11 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import ProductCard from '@/components/products/ProductCard';
+import { useProducts } from '@/context/ProductContext';
 
 
 export default function ProductDetailPage({ params }: { params: { productId: string } }) {
+  const { products } = useProducts();
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColor, setSelectedColor] = useState<string>('');
@@ -28,13 +29,13 @@ export default function ProductDetailPage({ params }: { params: { productId: str
   const { toast } = useToast();
 
   useEffect(() => {
-    const foundProduct = mockProducts.find(p => p.id === params.productId);
+    const foundProduct = products.find(p => p.id === params.productId);
     if (foundProduct) {
       setProduct(foundProduct);
       if (foundProduct.sizes.length > 0) setSelectedSize(foundProduct.sizes[0]);
       if (foundProduct.colors.length > 0) setSelectedColor(foundProduct.colors[0]); // Default to the first color
     }
-  }, [params.productId]);
+  }, [params.productId, products]);
 
   if (!product) {
     return (
@@ -48,7 +49,7 @@ export default function ProductDetailPage({ params }: { params: { productId: str
     );
   }
   
-  const relatedProducts = mockProducts.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
+  const relatedProducts = products.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
 
 
   const handleAddToCart = () => {
@@ -242,4 +243,3 @@ export default function ProductDetailPage({ params }: { params: { productId: str
     </div>
   );
 }
-    
