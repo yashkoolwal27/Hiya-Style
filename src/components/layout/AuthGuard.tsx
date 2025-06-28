@@ -20,12 +20,12 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Route checks
-    const isAccountPage = pathname === ACCOUNT_PAGE_PATH;
+    const isAccountPage = pathname.startsWith(ACCOUNT_PAGE_PATH);
     const isAdminRoute = ADMIN_ROUTES_PREFIXES.some(prefix => pathname.startsWith(prefix));
     const isHomePage = pathname === HOME_PAGE_PATH;
 
     if (!user) {
-      // If user is not logged in, they can only be on the account page.
+      // If user is not logged in, they can only be on the account page for login/signup.
       // Redirect them there from anywhere else.
       if (!isAccountPage) {
         router.push(ACCOUNT_PAGE_PATH);
@@ -33,8 +33,8 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
     } else {
       // --- User is logged in ---
       if (user.isAdmin) {
-        // If an admin lands on the homepage, redirect them to the admin dashboard.
-        if (isHomePage) {
+        // If an admin lands on the homepage or account pages, redirect them to the admin dashboard.
+        if (isHomePage || isAccountPage) {
           router.push(ADMIN_PAGE_PATH);
         }
         // Admins can access any other page, including their own admin routes.
@@ -54,7 +54,7 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
   }, [user, router, pathname, toast]);
 
   // Prevent flash of content during redirection by returning null until redirection is complete
-  const isAccountPage = pathname === ACCOUNT_PAGE_PATH;
+  const isAccountPage = pathname.startsWith(ACCOUNT_PAGE_PATH);
   const isAdminRoute = ADMIN_ROUTES_PREFIXES.some(prefix => pathname.startsWith(prefix));
   const isHomePage = pathname === HOME_PAGE_PATH;
 
@@ -63,8 +63,8 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
     return null; 
   }
 
-  if (user && user.isAdmin && isHomePage) {
-    // Logged in, IS an admin, BUT IS on the homepage (redirect to /admin is pending)
+  if (user && user.isAdmin && (isHomePage || isAccountPage)) {
+    // Logged in, IS an admin, BUT IS on the homepage or account page (redirect to /admin is pending)
     return null;
   }
 
