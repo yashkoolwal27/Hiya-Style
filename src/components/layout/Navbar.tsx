@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu, ShieldCheck } from 'lucide-react';
+import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu, ShieldCheck, PackagePlus, TrendingUp, ListOrdered, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -10,13 +10,25 @@ import { useWishlist } from '@/context/WishlistContext';
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import * as React from 'react';
 
-const baseNavLinksRaw = [
+// Links for regular users and guests
+const baseNavLinks = [
   { href: '/products', label: 'Products', icon: <LayoutGrid size={20} /> },
   { href: '/recommendations', label: 'AI Stylist', icon: <Sparkles size={20} /> },
+  { href: '/support', label: 'Support', icon: <LifeBuoy size={20} /> },
 ];
 
-const supportLinkRaw = { href: '/support', label: 'Support', icon: <LifeBuoy size={20} /> };
-const adminSpecificLink = { href: '/admin', label: 'Admin Panel', icon: <ShieldCheck size={20} /> };
+// Links for admins in the MOBILE menu, as requested
+const adminMobileNavLinks = [
+    { href: '/admin?view=addProduct', label: 'Add Product', icon: <PackagePlus size={20} /> },
+    { href: '/admin?view=leaderboard', label: 'Leaderboard', icon: <TrendingUp size={20} /> },
+    { href: '/admin?view=orders', label: 'Manage Orders', icon: <ListOrdered size={20} /> },
+    { href: '/recommendations', label: 'AI Stylist Page', icon: <Sparkles size={20} /> },
+    { href: '/products', label: 'View Products Page', icon: <LayoutGrid size={20} /> },
+];
+
+// Single link for admins on DESKTOP
+const adminDesktopLink = { href: '/admin', label: 'Admin Panel', icon: <ShieldCheck size={20} /> };
+
 
 export default function Navbar() {
   const { cart } = useCart();
@@ -27,16 +39,8 @@ export default function Navbar() {
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalWishlistItems = wishlist.length;
 
-  let navLinksToDisplay = [...baseNavLinksRaw];
-
-  if (user?.isAdmin) {
-    // Admin: Show only Admin Panel link in the main nav.
-    navLinksToDisplay = [adminSpecificLink];
-  } else {
-    // Non-admin or guest: Show base links + support link
-    navLinksToDisplay = [...baseNavLinksRaw, supportLinkRaw];
-  }
-
+  // Determine which links to show in the mobile menu's main section
+  const mobileNavLinks = user?.isAdmin ? adminMobileNavLinks : baseNavLinks;
 
   return (
     <header className="bg-card shadow-md sticky top-0 z-50">
@@ -47,12 +51,19 @@ export default function Navbar() {
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center space-x-6">
-          {navLinksToDisplay.map((link) => (
-            <Link key={link.href} href={link.href} className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-1">
-              {link.icon}
-              {link.label}
-            </Link>
-          ))}
+          {user?.isAdmin ? (
+             <Link key={adminDesktopLink.href} href={adminDesktopLink.href} className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-1">
+                {adminDesktopLink.icon}
+                {adminDesktopLink.label}
+             </Link>
+          ) : (
+            baseNavLinks.map((link) => (
+              <Link key={link.href} href={link.href} className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-1">
+                {link.icon}
+                {link.label}
+              </Link>
+            ))
+          )}
         </nav>
 
         <div className="flex items-center space-x-3">
@@ -83,7 +94,7 @@ export default function Navbar() {
                   <UserCircle />
                 </Button>
               </Link>
-               <Button variant="outline" size="sm" onClick={logout}>Logout</Button>
+               <Button variant="outline" size="sm" onClick={logout} className="hidden sm:inline-flex">Logout</Button>
             </>
           ) : (
             <Link href="/account" passHref>
@@ -106,7 +117,7 @@ export default function Navbar() {
                     Hiya Style
                   </Link>
                   <nav className="flex flex-col space-y-4">
-                    {navLinksToDisplay.map((link) => (
+                    {mobileNavLinks.map((link) => (
                       <Link 
                         key={link.href} 
                         href={link.href} 
@@ -117,14 +128,19 @@ export default function Navbar() {
                         {link.label}
                       </Link>
                     ))}
-                    {/* Add account/cart/wishlist to mobile for logged out users or non-admins */}
-                    {!user?.isAdmin && (
-                      <>
-                        <hr className="my-2"/>
-                        <Link href="/account/wishlist" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><Heart/> Wishlist</Link>
-                        <Link href="/cart" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><ShoppingCart/> Cart</Link>
-                        <Link href="/account" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><UserCircle/> Account</Link>
-                      </>
+                    
+                    <hr className="my-2"/>
+                    
+                    {/* Common mobile links */}
+                    {user ? (
+                        <>
+                         <Link href="/account" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><UserCircle/> My Account</Link>
+                         <button onClick={() => { logout(); setIsMobileMenuOpen(false); }} className="text-left w-full text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2">
+                             <LogOut/> Logout
+                         </button>
+                        </>
+                    ) : (
+                        <Link href="/account" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><UserCircle/> Login / Sign Up</Link>
                     )}
                   </nav>
                 </div>
@@ -136,4 +152,3 @@ export default function Navbar() {
     </header>
   );
 }
-

@@ -3,24 +3,21 @@
 
 import Link from 'next/link';
 import {
-  SidebarProvider,
   Sidebar,
   SidebarHeader,
   SidebarContent,
   SidebarMenu,
   SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarFooter,
-  SidebarTrigger,
   useSidebar,
+  SidebarTrigger,
+  SidebarFooter,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { PackagePlus, TrendingUp, ListOrdered, Sparkles, LayoutGrid, ShieldCheck, LogOut, Home } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext'; // For logout
+import { useAuth } from '@/context/AuthContext';
 
 type AdminSidebarProps = {
   activeView: string;
-  setActiveView: (view: string) => void;
 };
 
 const AdminNavButton = ({
@@ -28,47 +25,36 @@ const AdminNavButton = ({
   label,
   icon,
   activeView,
-  setActiveView,
   href,
 }: {
   viewName?: string;
   label: string;
   icon: React.ReactNode;
   activeView?: string;
-  setActiveView?: (view: string) => void;
-  href?: string;
+  href: string;
 }) => {
-  const Comp = href ? Link : 'button';
-  const props = href ? { href } : { onClick: () => viewName && setActiveView?.(viewName) };
+  const isActive = activeView === viewName;
 
   return (
     <SidebarMenuItem>
       <Button
-        variant={activeView === viewName && !href ? 'default' : 'ghost'}
+        variant={isActive ? 'default' : 'ghost'}
         className="w-full justify-start"
-        asChild={!!href}
-        {...(!href && {onClick: () => viewName && setActiveView?.(viewName)})}
+        asChild
       >
-        {href ? (
-          <Link href={href} className="flex items-center gap-2">
-            {icon}
-            <span className="group-data-[collapsible=icon]:hidden">{label}</span>
-          </Link>
-        ) : (
-          <>
-            {icon}
-            <span className="group-data-[collapsible=icon]:hidden">{label}</span>
-          </>
-        )}
+        <Link href={href} scroll={false} className="flex items-center gap-2">
+          {icon}
+          <span className="group-data-[collapsible=icon]:hidden">{label}</span>
+        </Link>
       </Button>
     </SidebarMenuItem>
   );
 };
 
 
-export default function AdminSidebar({ activeView, setActiveView }: AdminSidebarProps) {
+export default function AdminSidebar({ activeView }: AdminSidebarProps) {
   const { logout } = useAuth();
-  const { state: sidebarState } = useSidebar(); // Access sidebar state
+  const { state: sidebarState } = useSidebar();
 
   return (
     <Sidebar
@@ -92,21 +78,21 @@ export default function AdminSidebar({ activeView, setActiveView }: AdminSidebar
             label="Add Product"
             icon={<PackagePlus />}
             activeView={activeView}
-            setActiveView={setActiveView}
+            href="/admin?view=addProduct"
           />
           <AdminNavButton
             viewName="leaderboard"
             label="Leaderboard"
             icon={<TrendingUp />}
             activeView={activeView}
-            setActiveView={setActiveView}
+            href="/admin?view=leaderboard"
           />
           <AdminNavButton
             viewName="orders"
             label="Manage Orders"
             icon={<ListOrdered />}
             activeView={activeView}
-            setActiveView={setActiveView}
+            href="/admin?view=orders"
           />
           <AdminNavButton
             label="AI Stylist Page"
