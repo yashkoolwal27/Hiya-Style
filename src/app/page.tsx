@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -10,13 +11,13 @@ import { useState, useMemo } from 'react';
 
 export default function HomePage() {
   const { products } = useProducts();
-  const campaignCategories = ["Featured", "Western wears", "Accessories"];
+  const campaignCategories = ["All Category", "Western wear", "Accessories"];
   const [activeCategory, setActiveCategory] = useState(campaignCategories[0]);
 
   const campaignProducts = useMemo(() => {
-    if (activeCategory === "Featured") {
-      // Show a mix of up to 4 products for the "Featured" tab.
-      return products.slice(0, 4);
+    if (activeCategory === "All Category") {
+      // Show a mix of up to 8 products for the "All Category" tab.
+      return products.slice(0, 8);
     }
     // Filter by the active category name, case-insensitive.
     return products.filter(p => p.category.toLowerCase() === activeCategory.toLowerCase());
