@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Product } from '@/types';
@@ -62,22 +63,17 @@ export default function AdminProductUpload() {
 
 
   useEffect(() => {
-    // When categories load, if no category is selected, select the first one.
-    if (categories.length > 0 && productCategory === '') {
-      setProductCategory(categories[0].name);
-    }
-    // We only want this to run when categories change, not when productCategory changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categories]);
-
-  useEffect(() => {
-    // When a new category is added, this effect waits for it to appear in the `categories` list
-    // and then selects it.
+    // This effect handles setting the product category state reliably.
+    // Priority 1: If a new category was just added, select it.
     if (newlyAddedCategory && categories.find(c => c.name === newlyAddedCategory)) {
       setProductCategory(newlyAddedCategory);
-      setNewlyAddedCategory(null); // Reset the watcher
+      setNewlyAddedCategory(null); // Reset the trigger
+    } 
+    // Priority 2: If no category is selected yet and the list is available, select the first one.
+    else if (productCategory === '' && categories.length > 0) {
+      setProductCategory(categories[0].name);
     }
-  }, [categories, newlyAddedCategory]);
+  }, [categories, newlyAddedCategory, productCategory]);
 
 
   const productNames = Array.from(new Set(products.map(p => p.name)));
@@ -173,6 +169,10 @@ export default function AdminProductUpload() {
     }
     if (selectedColors.length === 0) {
       toast({ title: "Submission Error", description: "At least one product color is required.", variant: "destructive" });
+      return;
+    }
+    if (!productCategory) {
+      toast({ title: "Submission Error", description: "Product category is required.", variant: "destructive" });
       return;
     }
 
