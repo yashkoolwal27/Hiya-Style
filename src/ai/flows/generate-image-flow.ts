@@ -1,0 +1,44 @@
+'use server';
+/**
+ * @fileOverview AI for generating images from a text prompt.
+ *
+ * - generateImage - A function that generates an image.
+ * - GenerateImageInput - The input type.
+ * - GenerateImageOutput - The return type.
+ */
+
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
+
+const GenerateImageInputSchema = z.string().describe('A text prompt describing the image to generate.');
+export type GenerateImageInput = z.infer<typeof GenerateImageInputSchema>;
+
+const GenerateImageOutputSchema = z.string().describe('The generated image as a data URI.');
+export type GenerateImageOutput = z.infer<typeof GenerateImageOutputSchema>;
+
+export async function generateImage(prompt: GenerateImageInput): Promise<GenerateImageOutput> {
+  return generateImageFlow(prompt);
+}
+
+const generateImageFlow = ai.defineFlow(
+  {
+    name: 'generateImageFlow',
+    inputSchema: GenerateImageInputSchema,
+    outputSchema: GenerateImageOutputSchema,
+  },
+  async (prompt) => {
+    const {media} = await ai.generate({
+      model: 'googleai/gemini-2.0-flash-preview-image-generation',
+      prompt: `A high-fashion, photorealistic image of: ${prompt}`,
+      config: {
+        responseModalities: ['TEXT', 'IMAGE'],
+      },
+    });
+    
+    if (!media?.url) {
+        throw new Error('Image generation failed to produce an image.');
+    }
+
+    return media.url;
+  }
+);
