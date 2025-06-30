@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu, ShieldCheck, PackagePlus, TrendingUp, ListOrdered, LogOut, ImageIcon } from 'lucide-react';
+import { ShoppingCart, UserCircle, Heart, Sparkles, LayoutGrid, LifeBuoy, Menu, ShieldCheck, PackagePlus, TrendingUp, ListOrdered, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -15,7 +15,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 const baseNavLinks = [
   { href: '/products', label: 'Products', icon: <LayoutGrid size={20} /> },
   { href: '/recommendations', label: 'AI Stylist', icon: <Sparkles size={20} /> },
-  { href: '/ai-image', label: 'AI Image Gen', icon: <ImageIcon size={20} /> },
   { href: '/support', label: 'Support', icon: <LifeBuoy size={20} /> },
 ];
 
