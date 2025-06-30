@@ -52,3 +52,8 @@ export interface MockAdminOrder {
   status: 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';
   shippingAddress?: string;
 }
+
+export interface Category {
+  id: string;
+  name: string;
+}

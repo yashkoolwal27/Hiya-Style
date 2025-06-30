@@ -9,15 +9,19 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Image from 'next/image';
-import { PackagePlus, Save, CheckCircle, ImagePlus, UploadCloud, Wand2, Loader2 } from 'lucide-react';
+import { PackagePlus, Save, CheckCircle, ImagePlus, UploadCloud, Wand2, Loader2, ChevronsUpDown } from 'lucide-react';
 import { useState, useEffect, type FormEvent } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { categories as predefinedCategories } from '@/data/mock-data';
 import { generateProductDescription } from '@/ai/flows/generate-product-description-flow';
 import { storage } from '@/lib/firebase';
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { Progress } from "@/components/ui/progress";
 import { useProducts } from '@/context/ProductContext';
+import { useCategories } from '@/context/CategoryContext';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+
 
 const predefinedColorsList = [
   "Red", "Blue", "Green", "Black", "White", "Yellow", "Purple", "Orange", "Pink", 
@@ -28,7 +32,8 @@ const predefinedColorsList = [
 
 export default function AdminProductUpload() {
   const { toast } = useToast();
-  const { addProduct } = useProducts();
+  const { products, addProduct } = useProducts();
+  const { categories, addCategory } = useCategories();
   
   // State for form fields
   const [productName, setProductName] = useState<string>('');
@@ -47,13 +52,20 @@ export default function AdminProductUpload() {
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  
+  // State for UI components
+  const [isComboboxOpen, setIsComboboxOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+
 
   useEffect(() => {
-    if (predefinedCategories.length > 0 && !productCategory) {
-      setProductCategory(predefinedCategories[0]);
+    if (categories.length > 0 && !productCategory) {
+      setProductCategory(categories[0].name);
     }
-  }, [productCategory]);
+  }, [categories, productCategory]);
 
+  const productNames = Array.from(new Set(products.map(p => p.name)));
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,11 +111,28 @@ export default function AdminProductUpload() {
     }
   };
 
+  const handleAddCategory = async () => {
+    if (!newCategoryName.trim()) {
+      toast({ title: "Category Name Required", description: "Please enter a name for the new category.", variant: "destructive"});
+      return;
+    }
+    try {
+      await addCategory(newCategoryName.trim());
+      toast({ title: "Category Added", description: `Category "${newCategoryName.trim()}" has been successfully added.`});
+      setProductCategory(newCategoryName.trim()); // Auto-select the new category
+      setNewCategoryName("");
+      setIsCategoryDialogOpen(false);
+    } catch (error) {
+       console.error("Failed to add category:", error);
+       toast({ title: "Error", description: "Failed to add new category.", variant: "destructive"});
+    }
+  }
+
   const resetForm = (form: HTMLFormElement) => {
     form.reset();
     setProductName('');
     setProductDescription('');
-    setProductCategory(predefinedCategories[0] || '');
+    setProductCategory(categories[0]?.name || '');
     setSelectedSizes([]);
     setSelectedColors([]);
     setSelectedGender(null);
@@ -222,15 +251,48 @@ export default function AdminProductUpload() {
                 <CardContent className="space-y-4">
                   <div>
                     <Label htmlFor="productName" className="font-medium">Product Name</Label>
-                    <Input
-                      id="productName"
-                      name="productName"
-                      value={productName}
-                      onChange={(e) => setProductName(e.target.value)}
-                      placeholder="e.g., Summer Dress"
-                      required
-                      className="mt-1"
-                    />
+                    <Popover open={isComboboxOpen} onOpenChange={setIsComboboxOpen}>
+                        <PopoverTrigger asChild>
+                            <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={isComboboxOpen}
+                                className="w-full justify-between mt-1 font-normal"
+                            >
+                                {productName || "Select or type product name..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0" style={{ width: 'var(--radix-popover-trigger-width)' }}>
+                            <Command>
+                                <CommandInput
+                                    placeholder="Search product name..."
+                                    value={productName}
+                                    onValueChange={setProductName}
+                                />
+                                <CommandList>
+                                    <CommandEmpty>No product found. Type to create a new one.</CommandEmpty>
+                                    <CommandGroup>
+                                        {productNames.map((name) => (
+                                            <CommandItem
+                                                key={name}
+                                                value={name}
+                                                onSelect={(currentValue) => {
+                                                    setProductName(currentValue === productName ? "" : currentValue);
+                                                    setIsComboboxOpen(false);
+                                                }}
+                                            >
+                                                <CheckCircle
+                                                    className={`mr-2 h-4 w-4 ${productName === name ? "opacity-100" : "opacity-0"}`}
+                                                />
+                                                {name}
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
                   </div>
                   <div>
                     <div className="flex justify-between items-center">
@@ -345,15 +407,38 @@ export default function AdminProductUpload() {
                     <Select name="productCategory" value={productCategory} onValueChange={setProductCategory} required>
                       <SelectTrigger id="productCategory" className="mt-1"><SelectValue placeholder="Select a category" /></SelectTrigger>
                       <SelectContent>
-                        {predefinedCategories.map(cat => (
-                          <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                        {categories.map(cat => (
+                          <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button type="button" variant="outline" className="w-full" onClick={() => toast({ title: "Add Category (Mock)", description: "This functionality is not yet implemented."})}>
-                    Add Category
-                  </Button>
+                  <AlertDialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+                    <AlertDialogTrigger asChild>
+                      <Button type="button" variant="outline" className="w-full">Add Category</Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Add a New Category</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Enter the name for the new product category you want to create.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <div className="py-2">
+                          <Label htmlFor="new-category-name" className="sr-only">New Category Name</Label>
+                          <Input 
+                            id="new-category-name"
+                            value={newCategoryName}
+                            onChange={(e) => setNewCategoryName(e.target.value)}
+                            placeholder="e.g., Winter Wear"
+                          />
+                      </div>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleAddCategory}>Add Category</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </CardContent>
               </Card>
             </div>
