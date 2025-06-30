@@ -8,11 +8,18 @@ import { ArrowRight, PlayCircle } from 'lucide-react';
 import { useProducts } from '@/context/ProductContext';
 import CampaignCard from '@/components/products/CampaignCard';
 import { useState, useMemo } from 'react';
+import { useCategories } from '@/context/CategoryContext';
 
 export default function HomePage() {
   const { products } = useProducts();
-  const campaignCategories = ["All Category", "One Piece Dress", "Co-ord Sets", "Hair Accessories", "Ear Rings"];
-  const [activeCategory, setActiveCategory] = useState(campaignCategories[0]);
+  const { categories } = useCategories();
+
+  const campaignCategories = useMemo(() => {
+    const categoryNames = categories.map(c => c.name);
+    return ["All Category", ...categoryNames];
+  }, [categories]);
+
+  const [activeCategory, setActiveCategory] = useState("All Category");
 
   const campaignProducts = useMemo(() => {
     if (activeCategory === "All Category") {
