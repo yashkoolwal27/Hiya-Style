@@ -1,9 +1,11 @@
+
 'use client';
 
 import type { Category } from '@/types';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, onSnapshot, query, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
+import { useAuth } from './AuthContext';
 
 interface CategoryContextType {
   categories: Category[];
@@ -18,69 +20,71 @@ const DEFAULT_CATEGORIES = [
     "One Piece Dress", "Co-ord Sets", "Hair Accessories", "Ear Rings"
 ];
 
-
 export const CategoryProvider = ({ children }: { children: ReactNode }) => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const { user, loadingAuth } = useAuth(); // Get user and auth loading state
 
   useEffect(() => {
-    const seedAndFetchCategories = async () => {
-        setLoading(true);
-        const categoriesCollectionRef = collection(db, "categories");
-        
-        // --- Improved Seeding Logic ---
-        const existingCategoriesSnapshot = await getDocs(query(categoriesCollectionRef));
-        const existingCategoryNames = new Set(existingCategoriesSnapshot.docs.map(doc => doc.data().name));
-        
-        const missingCategories = DEFAULT_CATEGORIES.filter(name => !existingCategoryNames.has(name));
+    // This listener fetches categories for all users.
+    const categoriesCollectionRef = collection(db, "categories");
+    const q = query(categoriesCollectionRef, orderBy("name"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const categoriesData = snapshot.docs.map(doc => ({
+            id: doc.id,
+            name: doc.data().name
+        })) as Category[];
+        setCategories(categoriesData);
+        setLoading(false);
+    }, (error) => {
+        console.error("Error fetching categories:", error);
+        setLoading(false);
+    });
 
-        if (missingCategories.length > 0) {
-            console.log("Found missing default categories, seeding:", missingCategories.join(", "));
-            const batch = writeBatch(db);
-            missingCategories.forEach(name => {
-                const docRef = doc(collection(db, 'categories')); // Firestore generates ID
-                batch.set(docRef, { name });
-            });
-            await batch.commit();
-            console.log("Missing default categories have been seeded.");
+    // This function seeds missing categories, but only runs if an admin is logged in.
+    const seedInitialCategories = async () => {
+        // Wait for auth to be resolved and check if user is an admin.
+        if (!loadingAuth && user?.isAdmin) {
+            const existingCategoriesSnapshot = await getDocs(query(categoriesCollectionRef));
+            const existingCategoryNames = new Set(existingCategoriesSnapshot.docs.map(doc => doc.data().name));
+            
+            const missingCategories = DEFAULT_CATEGORIES.filter(name => !existingCategoryNames.has(name));
+
+            if (missingCategories.length > 0) {
+                console.log("Admin detected. Seeding missing default categories:", missingCategories.join(", "));
+                const batch = writeBatch(db);
+                missingCategories.forEach(name => {
+                    const docRef = doc(collection(db, 'categories')); // Firestore generates ID
+                    batch.set(docRef, { name });
+                });
+                try {
+                    await batch.commit();
+                    console.log("Missing default categories have been seeded.");
+                } catch (e) {
+                    console.error("Error seeding categories:", e); // Log potential permission error
+                }
+            }
         }
-        // --- End of Improved Seeding Logic ---
-
-        // Now, set up the real-time listener which will fetch all categories including newly seeded ones
-        const q = query(categoriesCollectionRef, orderBy("name"));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const categoriesData = snapshot.docs.map(doc => ({
-                id: doc.id,
-                name: doc.data().name
-            })) as Category[];
-            setCategories(categoriesData);
-            setLoading(false);
-        }, (error) => {
-            console.error("Error fetching categories:", error);
-            setLoading(false);
-        });
-
-        return unsubscribe;
-    }
-
-    const unsubPromise = seedAndFetchCategories();
-
-    return () => {
-        unsubPromise.then(unsub => unsub && unsub());
     };
-  }, []);
+    
+    seedInitialCategories();
+
+    // Cleanup the listener on unmount
+    return () => {
+        unsubscribe();
+    };
+  }, [user, loadingAuth]); // Rerun this effect when the user's auth state changes
 
   const addCategory = async (name: string) => {
-    // To prevent duplicates from the admin UI
-    const normalizedName = name.trim();
-    if (!normalizedName) return;
+    const trimmedCategoryName = name.trim();
+    if (!trimmedCategoryName) return;
 
-    const isDuplicate = categories.some(cat => cat.name.toLowerCase() === normalizedName.toLowerCase());
+    const isDuplicate = categories.some(cat => cat.name.toLowerCase() === trimmedCategoryName.toLowerCase());
     if (isDuplicate) {
-        console.warn(`Category "${normalizedName}" already exists.`);
-        return; // Or throw an error to show in toast
+        console.warn(`Category "${trimmedCategoryName}" already exists.`);
+        return;
     }
-    await addDoc(collection(db, 'categories'), { name: normalizedName });
+    await addDoc(collection(db, 'categories'), { name: trimmedCategoryName });
   };
 
   return (
