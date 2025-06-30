@@ -147,12 +147,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       setLoadingAuth(true);
       const result = await signInWithEmailAndPassword(auth, email, password);
-      // onAuthStateChanged will handle user state update and Firestore save
-      toast({ title: "Sign-In Successful", description: `Welcome back, ${result.user.displayName || result.user.email}!` });
-      if (result.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-        toast({ title: "Admin Access", description: "Admin privileges granted." });
-      }
-      router.push('/');
+      // onAuthStateChanged will now trigger the AuthGuard to handle redirection
     } catch (error: any) {
       console.error("Email Sign-In Error:", error);
       let userFriendlyMessage = "An unexpected error occurred. Please try again.";
@@ -195,14 +190,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await sendEmailVerification(userCredential.user); // Send verification email
         // Reload the user to get the updated profile (displayName) and emailVerified status
         await userCredential.user.reload(); 
-        // onAuthStateChanged will then pick up the latest user info and save to Firestore
+        // onAuthStateChanged will then pick up the latest user info and trigger AuthGuard
       }
       toast({ 
         title: "Sign-Up Successful!", 
         description: `Welcome, ${name}! A verification email has been sent to ${email}. Please check your inbox.`,
         duration: 10000 // Longer duration for this important message
       });
-      router.push('/');
     } catch (error: any) {
       console.error("Email Sign-Up Error:", error);
       let userFriendlyMessage = "Could not create account. Please try again.";
@@ -236,6 +230,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       await signOut(auth);
       setUser(null); // Explicitly set user to null on logout
       toast({ title: "Logged Out", description: "You have been successfully logged out." });
+      // The AuthGuard will handle redirecting to the account page.
     } catch (error: any) {
       console.error("Sign Out Error:", error);
       toast({
