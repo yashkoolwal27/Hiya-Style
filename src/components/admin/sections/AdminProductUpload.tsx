@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Image from 'next/image';
-import { PackagePlus, Save, CheckCircle, ImagePlus, UploadCloud, Wand2, Loader2, ChevronsUpDown } from 'lucide-react';
+import { PackagePlus, Save, CheckCircle, ImagePlus, UploadCloud, Wand2, Loader2, ChevronsUpDown, Check } from 'lucide-react';
 import { useState, useEffect, type FormEvent } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { generateProductDescription } from '@/ai/flows/generate-product-description-flow';
@@ -21,6 +21,7 @@ import { useCategories } from '@/context/CategoryContext';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { cn } from '@/lib/utils';
 
 
 const predefinedColorsList = [
@@ -57,13 +58,27 @@ export default function AdminProductUpload() {
   const [isComboboxOpen, setIsComboboxOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+  const [newlyAddedCategory, setNewlyAddedCategory] = useState<string | null>(null);
 
 
   useEffect(() => {
-    if (categories.length > 0 && !productCategory) {
+    // When categories load, if no category is selected, select the first one.
+    if (categories.length > 0 && productCategory === '') {
       setProductCategory(categories[0].name);
     }
-  }, [categories, productCategory]);
+    // We only want this to run when categories change, not when productCategory changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories]);
+
+  useEffect(() => {
+    // When a new category is added, this effect waits for it to appear in the `categories` list
+    // and then selects it.
+    if (newlyAddedCategory && categories.find(c => c.name === newlyAddedCategory)) {
+      setProductCategory(newlyAddedCategory);
+      setNewlyAddedCategory(null); // Reset the watcher
+    }
+  }, [categories, newlyAddedCategory]);
+
 
   const productNames = Array.from(new Set(products.map(p => p.name)));
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
@@ -112,19 +127,23 @@ export default function AdminProductUpload() {
   };
 
   const handleAddCategory = async () => {
-    if (!newCategoryName.trim()) {
+    const trimmedCategoryName = newCategoryName.trim();
+    if (!trimmedCategoryName) {
       toast({ title: "Category Name Required", description: "Please enter a name for the new category.", variant: "destructive"});
       return;
     }
     try {
-      await addCategory(newCategoryName.trim());
-      toast({ title: "Category Added", description: `Category "${newCategoryName.trim()}" has been successfully added.`});
-      setProductCategory(newCategoryName.trim()); // Auto-select the new category
+      // Set the watcher to look for this new category
+      setNewlyAddedCategory(trimmedCategoryName);
+      // Add the category to the database
+      await addCategory(trimmedCategoryName);
+      toast({ title: "Category Added", description: `Category "${trimmedCategoryName}" has been successfully added.`});
       setNewCategoryName("");
       setIsCategoryDialogOpen(false);
     } catch (error) {
        console.error("Failed to add category:", error);
        toast({ title: "Error", description: "Failed to add new category.", variant: "destructive"});
+       setNewlyAddedCategory(null); // Reset watcher on error
     }
   }
 
@@ -282,8 +301,8 @@ export default function AdminProductUpload() {
                                                     setIsComboboxOpen(false);
                                                 }}
                                             >
-                                                <CheckCircle
-                                                    className={`mr-2 h-4 w-4 ${productName === name ? "opacity-100" : "opacity-0"}`}
+                                                <Check
+                                                    className={cn("mr-2 h-4 w-4", productName === name ? "opacity-100" : "opacity-0")}
                                                 />
                                                 {name}
                                             </CommandItem>
@@ -296,7 +315,7 @@ export default function AdminProductUpload() {
                   </div>
                   <div>
                     <div className="flex justify-between items-center">
-                      <Label htmlFor="productDescription" className="font-medium">Description Product</Label>
+                      <Label htmlFor="productDescription" className="font-medium">Description</Label>
                       <Button type="button" variant="ghost" size="sm" onClick={handleGenerateDescription} disabled={isGeneratingDescription || !productName || !productCategory} className="text-xs">
                         {isGeneratingDescription ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4 text-accent" />}
                         Generate with AI
