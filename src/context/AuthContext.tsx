@@ -15,7 +15,8 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
   sendEmailVerification,
-  type User as FirebaseUser 
+  type User as FirebaseUser,
+  getRedirectResult
 } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { useRouter } from 'next/navigation';
@@ -59,6 +60,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
 
   useEffect(() => {
+    // This function checks for the result of a sign-in redirect.
+    // It's useful for catching errors that happen during the redirect flow.
+    getRedirectResult(auth)
+      .catch((error) => {
+        console.error("Firebase Redirect Result Error:", error);
+        let userFriendlyMessage = "An unexpected error occurred during sign-in.";
+        if (error.code === 'auth/account-exists-with-different-credential') {
+          userFriendlyMessage = "An account already exists with this email, but using a different sign-in method (like Email/Password). Please sign in with your original method.";
+        } else {
+          userFriendlyMessage = error.message || userFriendlyMessage;
+        }
+        toast({
+          title: "Sign-In Failed",
+          description: userFriendlyMessage,
+          variant: "destructive",
+        });
+      });
+      
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       setLoadingAuth(true);
       if (firebaseUser) {
@@ -99,7 +118,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [toast]);
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
