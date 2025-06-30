@@ -3,7 +3,7 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getAuth } from "firebase/auth"; // Import getAuth
-import { getFirestore, doc, setDoc } from "firebase/firestore"; // Import Firestore
+import { getFirestore } from "firebase/firestore"; // Import Firestore
 import { getStorage } from "firebase/storage"; // Import Storage
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
@@ -27,6 +27,6 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const analytics = typeof window !== 'undefined' ? getAnalytics(app) : null;
 const auth = getAuth(app); // Initialize and export auth
 const db = getFirestore(app); // Initialize and export Firestore
-const storage = getStorage(app, "gs://hiya-style-ai.firebasestorage.app"); // Initialize and export Storage
+const storage = getStorage(app); // Initialize and export Storage
 
 export { app, auth, analytics, db, storage };
