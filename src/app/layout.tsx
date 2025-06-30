@@ -2,14 +2,13 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { AuthProvider } from '@/context/AuthContext';
 import AuthGuard from '@/components/layout/AuthGuard';
 import { ProductProvider } from '@/context/ProductContext';
 import { OrderProvider } from '@/context/OrderContext';
+import AppWrapper from '@/components/layout/AppWrapper';
 
 export const metadata: Metadata = {
   title: 'Hiya Style',
@@ -34,13 +33,13 @@ export default function RootLayout({
             <ProductProvider>
               <WishlistProvider>
                 <CartProvider>
-                  <Navbar />
-                  <AuthGuard>
-                    <main className="flex-grow">
-                      {children}
-                    </main>
-                  </AuthGuard>
-                  <Footer />
+                  <AppWrapper>
+                    <AuthGuard>
+                      <main className="flex-grow">
+                        {children}
+                      </main>
+                    </AuthGuard>
+                  </AppWrapper>
                   <Toaster />
                 </CartProvider>
               </WishlistProvider>
