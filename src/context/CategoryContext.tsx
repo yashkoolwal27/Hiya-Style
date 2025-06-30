@@ -4,7 +4,7 @@
 import type { Category } from '@/types';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, onSnapshot, query, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
 
 interface CategoryContextType {
   categories: Category[];
@@ -19,21 +19,46 @@ export const CategoryProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    const q = query(collection(db, "categories"), orderBy("name"));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-        const categoriesData = snapshot.docs.map(doc => ({
-            id: doc.id,
-            name: doc.data().name
-        })) as Category[];
-        setCategories(categoriesData);
-        setLoading(false);
-    }, (error) => {
-        console.error("Error fetching categories:", error);
-        setLoading(false);
-    });
+    const seedAndFetchCategories = async () => {
+        setLoading(true);
+        const categoriesCollectionRef = collection(db, "categories");
+        
+        // Check if categories collection is empty
+        const initialSnapshot = await getDocs(query(categoriesCollectionRef));
+        if (initialSnapshot.empty) {
+            console.log("No categories found, seeding default categories...");
+            const defaultCategories = ["One Piece Dress", "Co-ord Sets", "Hair Accessories", "Ear Rings"];
+            const batch = writeBatch(db);
+            defaultCategories.forEach(name => {
+                const docRef = doc(collection(db, 'categories')); // Firestore will generate an ID
+                batch.set(docRef, { name });
+            });
+            await batch.commit();
+            console.log("Default categories seeded.");
+        }
 
-    return () => unsubscribe();
+        // Now, set up the real-time listener
+        const q = query(categoriesCollectionRef, orderBy("name"));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const categoriesData = snapshot.docs.map(doc => ({
+                id: doc.id,
+                name: doc.data().name
+            })) as Category[];
+            setCategories(categoriesData);
+            setLoading(false);
+        }, (error) => {
+            console.error("Error fetching categories:", error);
+            setLoading(false);
+        });
+
+        return unsubscribe;
+    }
+
+    const unsubPromise = seedAndFetchCategories();
+
+    return () => {
+        unsubPromise.then(unsub => unsub && unsub());
+    };
   }, []);
 
   const addCategory = async (name: string) => {
