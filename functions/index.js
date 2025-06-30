@@ -1,3 +1,4 @@
+
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 const nodemailer = require("nodemailer");
@@ -58,8 +59,13 @@ exports.generateAndSendOtp = functions.https.onCall(async (data, context) => {
 
   } catch (error) {
     console.error("Error generating or sending OTP:", error);
-    // This will catch other errors, like if Gmail auth fails due to incorrect password.
-    throw new functions.https.HttpsError('internal', 'A problem occurred while trying to send the OTP email.', error.message);
+    // Provide a more specific error message if possible
+    const nodemailerError = error as any;
+    if (nodemailerError.code === 'EAUTH' || nodemailerError.responseCode === 535) {
+      throw new functions.https.HttpsError('unauthenticated', 'Email server authentication failed. Please verify the configured credentials.');
+    }
+    // Generic but informative error
+    throw new functions.https.HttpsError('internal', 'A problem occurred while trying to send the OTP email. Please check server logs for details.');
   }
 });
 

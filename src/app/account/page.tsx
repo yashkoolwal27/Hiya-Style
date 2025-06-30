@@ -77,7 +77,12 @@ export default function AccountPage() {
       setOtpSent(true);
     } catch (error: any) {
       console.error("Error sending OTP:", error);
-      toast({ title: "OTP Error", description: error.message || "Failed to send OTP. Please try again.", variant: "destructive" });
+      const description = error.message ? error.message : "Failed to send OTP. This could be due to a network issue or incomplete server configuration. Please try again later.";
+      toast({
+        title: "OTP Error",
+        description: description,
+        variant: "destructive",
+      });
     } finally {
       setIsProcessingSignup(false);
     }
@@ -332,5 +337,3 @@ export default function AccountPage() {
     </div>
   );
 }
-
-    
