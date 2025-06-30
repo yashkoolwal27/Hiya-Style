@@ -59,7 +59,7 @@ exports.generateAndSendOtp = functions.https.onCall(async (data, context) => {
   } catch (error) {
     console.error("Error generating or sending OTP:", error);
     // This will catch other errors, like if Gmail auth fails due to incorrect password.
-    throw new functions.https.HttpsError('internal', 'A problem occurred while trying to send the OTP email.', error);
+    throw new functions.https.HttpsError('internal', 'A problem occurred while trying to send the OTP email.', error.message);
   }
 });
 
@@ -71,31 +71,49 @@ exports.verifyOtp = functions.https.onCall(async (data, context) => {
   }
 
   try {
-    const doc = await db.collection("otp_verifications").doc(email).get();
+    const docRef = db.collection("otp_verifications").doc(email);
+    const doc = await docRef.get();
 
     if (!doc.exists) {
-      throw new functions.https.HttpsError('not-found', 'OTP not found for this email.');
+      throw new functions.https.HttpsError('not-found', 'OTP not found for this email. Please request a new one.');
     }
 
-    const { otp, expiresAt, verified } = doc.data();
+    const otpData = doc.data();
+
+    // Check for data integrity
+    if (!otpData || typeof otpData.otp === 'undefined' || typeof otpData.expiresAt === 'undefined') {
+      console.error(`Corrupt OTP data for ${email}:`, otpData);
+      throw new functions.https.HttpsError('internal', 'Your OTP verification record is incomplete. Please request a new one.');
+    }
+
+    const { otp, expiresAt, verified } = otpData;
 
     if (verified) {
-      throw new functions.https.HttpsError('already-exists', 'OTP already used.');
+      throw new functions.https.HttpsError('already-exists', 'This OTP has already been used. Please request a new one if needed.');
     }
+    
     if (admin.firestore.Timestamp.now().toMillis() > expiresAt.toMillis()) {
-      throw new functions.https.HttpsError('deadline-exceeded', 'OTP expired.');
+      // For cleanup, we can delete expired OTPs.
+      await docRef.delete();
+      throw new functions.https.HttpsError('deadline-exceeded', 'This OTP has expired. Please request a new one.');
     }
+    
     if (otp !== enteredOtp) {
-      throw new functions.https.HttpsError('unauthenticated', 'Invalid OTP.');
+      throw new functions.https.HttpsError('unauthenticated', 'The OTP you entered is incorrect. Please try again.');
     }
-    await db.collection("otp_verifications").doc(email).update({ verified: true });
+    
+    // If we reach here, the OTP is valid. Mark it as verified.
+    await docRef.update({ verified: true });
+    
     return { success: true, message: "OTP verified successfully." };
+
   } catch (error) {
-    console.error("Error verifying OTP:", error);
-    // Rethrow HttpsError to maintain specific error codes
-    if (error.code && error.details) {
-        throw error;
+    console.error("Error during OTP verification:", error);
+    // Re-throw HttpsError instances to propagate specific error codes to the client.
+    if (error instanceof functions.https.HttpsError) {
+      throw error;
     }
-    throw new functions.https.HttpsError('internal', 'Unable to verify OTP.', error);
+    // For any other type of error, log it and throw a generic internal error.
+    throw new functions.https.HttpsError('internal', 'An unexpected server error occurred during OTP verification. Please try again.');
   }
 });
