@@ -20,19 +20,6 @@ import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { Progress } from "@/components/ui/progress";
 import { useProducts } from '@/context/ProductContext';
 
-const clothingTypes = [
-  "Summer Dress", "Winter Coat", "Casual T-Shirt", "Formal Blouse", "Skinny Jeans", 
-  "Puffer Jacket", "Midi Skirt", "Leather Jacket", "Knit Sweater", "Tailored Trousers", 
-  "Evening Gown", "Bohemian Top", "Athletic Leggings", "Business Suit", "Beach Cover-up",
-  "Denim Shorts", "Hooded Sweatshirt", "Silk Camisole", "Trench Coat", "Yoga Pants",
-  "Maxi Dress", "Cropped Top", "High-Waisted Pants", "Bomber Jacket", "Cardigan",
-  "Jumpsuit", "Peplum Top", "Culottes", "Parka", "Blazer", "Sundress", "Tank Top",
-  "Cargo Pants", "Tweed Jacket", "V-Neck Sweater", "Overall", "Romper", "Shift Dress", "Sheath Dress",
-  "Pea Coat", "Anorak", "Windbreaker", "Tracksuit", "Polo Shirt", "Henley Shirt", "Flannel Shirt",
-  "Chinos", "Corduroys", "Capri Pants", "Leggings", "Jeggings", "Sweatpants", "Cargo Shorts",
-  "Bermuda Shorts", "Pleated Skirt", "Pencil Skirt", "A-Line Skirt", "Wrap Skirt", "Sarong"
-];
-
 const predefinedColorsList = [
   "Red", "Blue", "Green", "Black", "White", "Yellow", "Purple", "Orange", "Pink", 
   "Brown", "Gray", "Beige", "Navy", "Maroon", "Teal", "Olive", "Silver", "Gold",
@@ -63,13 +50,10 @@ export default function AdminProductUpload() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   useEffect(() => {
-    if (clothingTypes.length > 0 && !productName) {
-      setProductName(clothingTypes[0]);
-    }
     if (predefinedCategories.length > 0 && !productCategory) {
       setProductCategory(predefinedCategories[0]);
     }
-  }, [productName, productCategory]);
+  }, [productCategory]);
 
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL"];
 
@@ -100,7 +84,7 @@ export default function AdminProductUpload() {
 
   const handleGenerateDescription = async () => {
     if (!productName || !productCategory) {
-      toast({ title: "Missing Information", description: "Please select a product name and category first.", variant: "destructive" });
+      toast({ title: "Missing Information", description: "Please enter a product name and select a category first.", variant: "destructive" });
       return;
     }
     setIsGeneratingDescription(true);
@@ -118,7 +102,7 @@ export default function AdminProductUpload() {
 
   const resetForm = (form: HTMLFormElement) => {
     form.reset();
-    setProductName(clothingTypes[0] || '');
+    setProductName('');
     setProductDescription('');
     setProductCategory(predefinedCategories[0] || '');
     setSelectedSizes([]);
@@ -238,11 +222,16 @@ export default function AdminProductUpload() {
                 <CardHeader><CardTitle className="text-xl font-headline">General Information</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <Label htmlFor="productNameSelect" className="font-medium">Name Product</Label>
-                    <Select name="productNameSelect" value={productName} onValueChange={setProductName} required>
-                      <SelectTrigger id="productNameSelect" className="mt-1"><SelectValue placeholder="Select or type a product name" /></SelectTrigger>
-                      <SelectContent>{clothingTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}</SelectContent>
-                    </Select>
+                    <Label htmlFor="productName" className="font-medium">Product Name</Label>
+                    <Input
+                      id="productName"
+                      name="productName"
+                      value={productName}
+                      onChange={(e) => setProductName(e.target.value)}
+                      placeholder="e.g., Summer Dress"
+                      required
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <div className="flex justify-between items-center">
