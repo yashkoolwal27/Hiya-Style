@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Product } from '@/types';
@@ -55,7 +54,7 @@ export default function AdminProductUpload() {
     }
   }, [productCategory]);
 
-  const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL"];
+  const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
