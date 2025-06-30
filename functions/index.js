@@ -97,6 +97,14 @@ exports.verifyOtp = functions.https.onCall(async (data, context) => {
     if (verified) {
       throw new functions.https.HttpsError('already-exists', 'This OTP has already been used. Please request a new one if needed.');
     }
+
+    // Defensive check to ensure expiresAt is a valid Timestamp object before using its methods
+    if (!(expiresAt instanceof admin.firestore.Timestamp)) {
+      console.error(`Invalid 'expiresAt' field for ${email}: not a Timestamp object.`, otpData);
+      // Delete the corrupt record to prevent repeated errors
+      await docRef.delete();
+      throw new functions.https.HttpsError('internal', 'Your OTP record is invalid. Please request a new OTP.');
+    }
     
     if (admin.firestore.Timestamp.now().toMillis() > expiresAt.toMillis()) {
       // For cleanup, we can delete expired OTPs.
