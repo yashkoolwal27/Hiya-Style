@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import * as React from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 // Links for regular users and guests
 const baseNavLinks = [
@@ -32,7 +33,7 @@ const adminDesktopLink = { href: '/admin', label: 'Admin Panel', icon: <ShieldCh
 
 export default function Navbar() {
   const { cart } = useCart();
-  const { user, logout } = useAuth();
+  const { user, logout, loadingAuth } = useAuth();
   const { wishlist } = useWishlist();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
 
@@ -60,7 +61,13 @@ export default function Navbar() {
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center space-x-6">
-          {user?.isAdmin ? (
+          {loadingAuth ? (
+            <div className="flex items-center space-x-6">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-5 w-24" />
+            </div>
+          ) : user?.isAdmin ? (
              <Link key={adminDesktopLink.href} href={adminDesktopLink.href} className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-1">
                 {adminDesktopLink.icon}
                 {adminDesktopLink.label}
@@ -96,7 +103,10 @@ export default function Navbar() {
               )}
             </Button>
           </Link>
-          {user ? (
+          
+          {loadingAuth ? (
+            <Skeleton className="h-9 w-20" />
+          ) : user ? (
             <>
               <Link href="/account" passHref>
                 <Button variant="ghost" size="icon" aria-label="My Account">
@@ -148,7 +158,9 @@ export default function Navbar() {
                     <hr className="my-2"/>
                     
                     {/* Common mobile links */}
-                    {user ? (
+                    {loadingAuth ? (
+                      <Skeleton className="h-8 w-full" />
+                    ) : user ? (
                         <>
                          <Link href="/account" className="text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2" onClick={() => setIsMobileMenuOpen(false)}><UserCircle/> My Account</Link>
                          <button onClick={() => { logout(); setIsMobileMenuOpen(false); }} className="text-left w-full text-foreground hover:text-primary transition-colors font-medium flex items-center gap-2 py-2">
