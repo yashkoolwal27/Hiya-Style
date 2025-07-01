@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Product } from '@/types';
@@ -403,7 +404,7 @@ export default function AdminProductUpload() {
                     <div className="aspect-[4/3] w-full bg-muted rounded-md flex items-center justify-center border-2 border-dashed hover:border-primary transition-colors">
                         <div className="text-center text-muted-foreground p-4">
                           <ImagePlus className="h-12 w-12 mx-auto" />
-                          <p className="mt-2 text-sm">Click to upload images</p>
+                          <p className="mt-2 text-sm">Click to add product images</p>
                         </div>
                     </div>
                   </label>
