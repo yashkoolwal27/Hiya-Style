@@ -62,17 +62,18 @@ export default function AdminProductUpload() {
 
 
   useEffect(() => {
-    // This effect handles setting the product category state reliably.
-    // Priority 1: If a new category was just added, select it.
-    if (newlyAddedCategory && categories.find(c => c.name === newlyAddedCategory)) {
+    // If a new category was just added and it now appears in the list from Firestore...
+    if (newlyAddedCategory && categories.some(c => c.name === newlyAddedCategory)) {
+      // ...select it and reset our trigger state.
       setProductCategory(newlyAddedCategory);
-      setNewlyAddedCategory(null); // Reset the trigger
-    } 
-    // Priority 2: If no category is selected yet and the list is available, select the first one.
-    else if (productCategory === '' && categories.length > 0) {
+      setNewlyAddedCategory(null);
+    }
+    // Otherwise, if no category is currently selected but the list from Firestore is available...
+    else if (!productCategory && categories.length > 0) {
+      // ...default to the first category in the list.
       setProductCategory(categories[0].name);
     }
-  }, [categories, newlyAddedCategory, productCategory]);
+  }, [categories, newlyAddedCategory]); // Re-run ONLY when categories list changes or a new one is added.
 
 
   const productNames = Array.from(new Set(products.map(p => p.name)));
@@ -405,6 +406,7 @@ export default function AdminProductUpload() {
                         <div className="text-center text-muted-foreground p-4">
                           <ImagePlus className="h-12 w-12 mx-auto" />
                           <p className="mt-2 text-sm">Click to add product images</p>
+                          <p className="text-xs text-muted-foreground/80">(More than one can be selected)</p>
                         </div>
                     </div>
                   </label>
