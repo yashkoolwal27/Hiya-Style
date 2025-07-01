@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -67,7 +66,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           </Link>
         </CardTitle>
         <p className="text-sm text-muted-foreground mb-2">{product.category}</p>
-        <p className="text-xl font-semibold text-primary">${product.price.toFixed(2)}</p>
+        <p className="text-xl font-semibold text-primary">₹{product.price.toFixed(2)}</p>
       </CardContent>
       <CardFooter className="p-4 pt-0 flex gap-2">
         <Button onClick={handleAddToCart} className="flex-1" size="sm" disabled={product.stock === 0}>

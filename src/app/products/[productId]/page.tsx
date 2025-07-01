@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -145,7 +144,7 @@ export default function ProductDetailPage({ params }: { params: { productId: str
               )}
             </div>
 
-            <p className="text-3xl font-semibold text-primary mb-6">${product.price.toFixed(2)}</p>
+            <p className="text-3xl font-semibold text-primary mb-6">₹{product.price.toFixed(2)}</p>
             
             <p className="text-foreground/80 mb-6 whitespace-pre-line">{product.description}</p>
 

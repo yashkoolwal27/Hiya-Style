@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -26,7 +25,7 @@ export default function CampaignCard({ product }: CampaignCardProps) {
             />
           </div>
           <h3 className="font-semibold text-foreground truncate" title={product.name}>{product.name}</h3>
-          <p className="text-sm text-muted-foreground">${product.price.toFixed(2)}</p>
+          <p className="text-sm text-muted-foreground">₹{product.price.toFixed(2)}</p>
         </CardContent>
       </Card>
     </Link>

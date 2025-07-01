@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Product } from '@/types';
@@ -10,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Image from 'next/image';
-import { PackagePlus, Save, CheckCircle, ImagePlus, UploadCloud, Wand2, Loader2, ChevronsUpDown, Check } from 'lucide-react';
+import { PackagePlus, Save, CheckCircle, ImagePlus, UploadCloud, Wand2, Loader2, ChevronsUpDown, Check, X } from 'lucide-react';
 import { useState, useEffect, type FormEvent } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { generateProductDescription } from '@/ai/flows/generate-product-description-flow';
@@ -46,9 +45,8 @@ export default function AdminProductUpload() {
   const [selectedGender, setSelectedGender] = useState<'Men' | 'Woman' | 'Unisex' | null>(null);
 
   // State for image handling
-  const [mainImageFile, setMainImageFile] = useState<File | null>(null);
-  const [mainImagePreview, setMainImagePreview] = useState<string | null>(null);
-  const [imageFileName, setImageFileName] = useState<string | null>(null);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
   // State for async operations
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
@@ -80,21 +78,20 @@ export default function AdminProductUpload() {
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setMainImageFile(file);
-      setImageFileName(file.name);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setMainImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    } else {
-      setMainImageFile(null);
-      setMainImagePreview(null);
-      setImageFileName(null);
+    if (e.target.files) {
+      const files = Array.from(e.target.files);
+      setImageFiles(prev => [...prev, ...files]);
+
+      const newPreviews = files.map(file => URL.createObjectURL(file));
+      setImagePreviews(prev => [...prev, ...newPreviews]);
     }
   };
+
+  const removeImage = (index: number) => {
+    setImageFiles(prev => prev.filter((_, i) => i !== index));
+    setImagePreviews(prev => prev.filter((_, i) => i !== index));
+  };
+
 
   const handleSizeSelection = (size: string) => {
     setSelectedSizes(prev => prev.includes(size) ? prev.filter(s => s !== size) : [...prev, size]);
@@ -151,9 +148,8 @@ export default function AdminProductUpload() {
     setSelectedSizes([]);
     setSelectedColors([]);
     setSelectedGender(null);
-    setMainImageFile(null);
-    setMainImagePreview(null);
-    setImageFileName(null);
+    setImageFiles([]);
+    setImagePreviews([]);
     setIsUploading(false);
     setUploadProgress(null);
   }
@@ -176,7 +172,7 @@ export default function AdminProductUpload() {
       return;
     }
 
-    const processProductCreation = async (imageUrl: string) => {
+    const processProductCreation = async (imageUrls: string[]) => {
         // Omit `id` as Firestore will generate it.
         const newProductData: Omit<Product, 'id'> = {
           name: productName,
@@ -184,7 +180,7 @@ export default function AdminProductUpload() {
           price: parseFloat(formData.get('basePrice') as string) || 0,
           stock: parseInt(formData.get('productStock') as string) || 0,
           category: productCategory,
-          images: [imageUrl],
+          images: imageUrls,
           sizes: selectedSizes,
           colors: selectedColors,
           gender: selectedGender,
@@ -208,32 +204,45 @@ export default function AdminProductUpload() {
         }
     };
 
-    if (mainImageFile) {
+    if (imageFiles.length > 0) {
       setIsUploading(true);
       setUploadProgress(0);
-      const filePath = `product-images/${Date.now()}-${mainImageFile.name}`;
-      const storageRef = ref(storage, filePath);
-      const uploadTask = uploadBytesResumable(storageRef, mainImageFile);
+      
+      const uploadPromises = imageFiles.map(file => {
+          const filePath = `product-images/${Date.now()}-${file.name}`;
+          const storageRef = ref(storage, filePath);
+          const uploadTask = uploadBytesResumable(storageRef, file);
 
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          setUploadProgress(progress);
-        },
-        (error) => {
-          console.error("Upload failed:", error);
-          toast({ title: "Image Upload Failed", description: "Please try again.", variant: "destructive" });
-          setIsUploading(false);
-          setUploadProgress(null);
-        },
-        async () => {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          await processProductCreation(downloadURL);
-        }
-      );
+          return new Promise<string>((resolve, reject) => {
+              uploadTask.on('state_changed',
+                (snapshot) => {
+                   // Can be enhanced to show progress per file
+                },
+                (error) => {
+                  console.error("Upload failed for a file:", error);
+                  reject(error);
+                },
+                async () => {
+                  const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                  resolve(downloadURL);
+                }
+              );
+          });
+      });
+
+      try {
+        const imageUrls = await Promise.all(uploadPromises);
+        setUploadProgress(100);
+        await processProductCreation(imageUrls);
+      } catch (error) {
+         toast({ title: "Image Upload Failed", description: "One or more images failed to upload. Please try again.", variant: "destructive" });
+         setIsUploading(false);
+         setUploadProgress(null);
+      }
+
     } else {
       const placeholderUrl = `https://placehold.co/600x800.png?text=${encodeURIComponent(productName)}`;
-      await processProductCreation(placeholderUrl);
+      await processProductCreation([placeholderUrl]);
     }
   };
   
@@ -367,7 +376,7 @@ export default function AdminProductUpload() {
               <Card className="shadow-md">
                 <CardHeader><CardTitle className="text-xl font-headline">Pricing And Stock</CardTitle></CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                  <div><Label htmlFor="basePrice" className="font-medium">Base Pricing</Label><Input id="basePrice" name="basePrice" type="number" step="0.01" placeholder="$47.55" required className="mt-1" /></div>
+                  <div><Label htmlFor="basePrice" className="font-medium">Base Pricing</Label><Input id="basePrice" name="basePrice" type="number" step="0.01" placeholder="₹3999" required className="mt-1" /></div>
                   <div><Label htmlFor="productStock" className="font-medium">Stock</Label><Input id="productStock" name="productStock" type="number" placeholder="77" required className="mt-1" /></div>
                   <div><Label htmlFor="discountPercentage" className="font-medium">Discount</Label><Input id="discountPercentage" name="discountPercentage" type="text" placeholder="10%" className="mt-1" /></div>
                   <div>
@@ -388,27 +397,31 @@ export default function AdminProductUpload() {
 
             <div className="lg:col-span-1 space-y-6">
               <Card className="shadow-md">
-                <CardHeader><CardTitle className="text-xl font-headline flex items-center"><UploadCloud className="mr-2 h-5 w-5" /> Upload Img</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-xl font-headline flex items-center"><UploadCloud className="mr-2 h-5 w-5" /> Upload Images</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                   <label htmlFor="productImageFile-trigger" className="cursor-pointer">
-                    <div className="aspect-[4/3] w-full bg-muted rounded-md flex items-center justify-center overflow-hidden border border-dashed hover:border-primary">
-                      {mainImagePreview ? (
-                        <Image src={mainImagePreview} alt="Main product preview" width={400} height={300} className="object-contain" data-ai-hint="product main"/>
-                      ) : (
+                    <div className="aspect-[4/3] w-full bg-muted rounded-md flex items-center justify-center border-2 border-dashed hover:border-primary transition-colors">
                         <div className="text-center text-muted-foreground p-4">
-                          <ImagePlus className="h-16 w-16 mx-auto" />
-                          <p className="mt-2 text-sm">Click to upload image</p>
+                          <ImagePlus className="h-12 w-12 mx-auto" />
+                          <p className="mt-2 text-sm">Click to upload images</p>
                         </div>
-                      )}
                     </div>
                   </label>
-                  <div>
-                    <Input id="productImageFile-trigger" name="productImageFile" type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleImageChange} className="hidden" />
-                    {imageFileName && <p className="text-xs text-muted-foreground mt-2">Selected: {imageFileName}</p>}
-                    <Button type="button" variant="link" className="text-xs p-0 h-auto mt-1" onClick={() => document.getElementById('productImageFile-trigger')?.click()}>
-                        {mainImagePreview ? 'Change image' : 'Upload image'}
-                    </Button>
-                  </div>
+                  <Input id="productImageFile-trigger" name="productImageFile" type="file" accept="image/jpeg,image/jpg,image/png" onChange={handleImageChange} className="hidden" multiple />
+                  
+                  {imagePreviews.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mt-2">
+                        {imagePreviews.map((preview, index) => (
+                            <div key={index} className="relative group">
+                                <Image src={preview} alt={`Preview ${index + 1}`} width={100} height={100} className="rounded-md object-cover w-full aspect-square" data-ai-hint="product preview"/>
+                                <Button type="button" size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => removeImage(index)}>
+                                    <X className="h-4 w-4"/>
+                                </Button>
+                            </div>
+                        ))}
+                    </div>
+                  )}
+
                   {isUploading && uploadProgress !== null && (
                     <div className="space-y-1 pt-2">
                         <Label className="text-sm text-muted-foreground">Uploading: {Math.round(uploadProgress)}%</Label>

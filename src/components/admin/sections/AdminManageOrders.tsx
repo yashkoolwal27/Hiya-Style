@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { MockAdminOrder } from '@/types';
@@ -81,7 +80,7 @@ export default function AdminManageOrders() {
                     <div className="text-xs text-muted-foreground">{order.customerEmail}</div>
                   </TableCell>
                   <TableCell>{new Date(order.date).toLocaleDateString()}</TableCell>
-                  <TableCell>${order.total.toFixed(2)}</TableCell>
+                  <TableCell>₹{order.total.toFixed(2)}</TableCell>
                   <TableCell>
                     <Select 
                       value={order.status} 

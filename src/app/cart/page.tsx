@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCart } from '@/context/CartContext';
@@ -126,7 +125,7 @@ export default function CartPage() {
                     {item.selectedSize && item.selectedColor && " / "}
                     {item.selectedSize && `Size: ${item.selectedSize}`}
                   </p>
-                  <p className="text-md font-semibold text-primary">${item.price.toFixed(2)}</p>
+                  <p className="text-md font-semibold text-primary">₹{item.price.toFixed(2)}</p>
                 </div>
                 <div className="flex items-center space-x-2 shrink-0 mt-4 sm:mt-0">
                   <Button variant="ghost" size="icon" onClick={() => updateQuantity(item.id, item.selectedSize, item.selectedColor, item.quantity - 1)} disabled={item.quantity <= 1}>
@@ -138,7 +137,7 @@ export default function CartPage() {
                   </Button>
                 </div>
                 <p className="text-lg font-semibold w-full sm:w-auto text-right sm:text-left mt-2 sm:mt-0">
-                  ${(item.price * item.quantity).toFixed(2)}
+                  ₹{(item.price * item.quantity).toFixed(2)}
                 </p>
                 <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.id, item.selectedSize, item.selectedColor)} className="text-destructive hover:text-destructive/80 shrink-0">
                   <Trash2 className="h-5 w-5" />
@@ -161,11 +160,11 @@ export default function CartPage() {
             <CardContent className="space-y-4">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span>${subtotal.toFixed(2)}</span>
+                <span>₹{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Estimated Tax (8%)</span>
-                <span>${estimatedTax.toFixed(2)}</span>
+                <span>₹{estimatedTax.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Shipping</span>
@@ -174,7 +173,7 @@ export default function CartPage() {
               <Separator />
               <div className="flex justify-between text-xl font-bold">
                 <span>Total</span>
-                <span className="text-primary">${total.toFixed(2)}</span>
+                <span className="text-primary">₹{total.toFixed(2)}</span>
               </div>
               <div className="pt-2">
                 <p className="text-xs text-muted-foreground mb-1">Have a coupon code?</p>

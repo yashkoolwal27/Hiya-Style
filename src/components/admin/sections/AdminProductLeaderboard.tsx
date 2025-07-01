@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Product } from '@/types';
@@ -50,7 +49,7 @@ export default function AdminProductLeaderboard() {
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-accent">{product.mockSalesCount} sold</p>
-                  <p className="text-sm text-muted-foreground">${product.price.toFixed(2)}</p>
+                  <p className="text-sm text-muted-foreground">₹{product.price.toFixed(2)}</p>
                 </div>
               </div>
             ))}
