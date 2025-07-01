@@ -35,7 +35,7 @@ const predefinedColorsList = [
 export default function AdminProductUpload() {
   const { toast } = useToast();
   const { products, addProduct } = useProducts();
-  const { categories, addCategory } = useCategories();
+  const { categories, addCategory, loading: loadingCategories } = useCategories();
   
   // State for form fields
   const [productName, setProductName] = useState<string>('');
@@ -58,23 +58,13 @@ export default function AdminProductUpload() {
   const [isComboboxOpen, setIsComboboxOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
-  const [newlyAddedCategory, setNewlyAddedCategory] = useState<string | null>(null);
-
-
+  
+  // Effect to set the default category once the list is loaded
   useEffect(() => {
-    // If a new category was just added and it now appears in the list from Firestore...
-    if (newlyAddedCategory && categories.some(c => c.name === newlyAddedCategory)) {
-      // ...select it and reset our trigger state.
-      setProductCategory(newlyAddedCategory);
-      setNewlyAddedCategory(null);
-    }
-    // Otherwise, if no category is currently selected but the list from Firestore is available...
-    else if (!productCategory && categories.length > 0) {
-      // ...default to the first category in the list.
+    if (!loadingCategories && categories.length > 0 && !productCategory) {
       setProductCategory(categories[0].name);
     }
-  }, [categories, newlyAddedCategory]); // Re-run ONLY when categories list changes or a new one is added.
-
+  }, [categories, loadingCategories, productCategory]);
 
   const productNames = Array.from(new Set(products.map(p => p.name)));
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
@@ -128,17 +118,14 @@ export default function AdminProductUpload() {
       return;
     }
     try {
-      // Set the watcher to look for this new category
-      setNewlyAddedCategory(trimmedCategoryName);
-      // Add the category to the database
       await addCategory(trimmedCategoryName);
       toast({ title: "Category Added", description: `Category "${trimmedCategoryName}" has been successfully added.`});
+      setProductCategory(trimmedCategoryName); // Immediately select the new category
       setNewCategoryName("");
       setIsCategoryDialogOpen(false);
     } catch (error) {
        console.error("Failed to add category:", error);
        toast({ title: "Error", description: "Failed to add new category.", variant: "destructive"});
-       setNewlyAddedCategory(null); // Reset watcher on error
     }
   }
 
@@ -440,7 +427,9 @@ export default function AdminProductUpload() {
                   <div>
                     <Label htmlFor="productCategory" className="font-medium">Product Category</Label>
                     <Select name="productCategory" value={productCategory} onValueChange={setProductCategory} required>
-                      <SelectTrigger id="productCategory" className="mt-1"><SelectValue placeholder="Select a category" /></SelectTrigger>
+                      <SelectTrigger id="productCategory" className="mt-1" disabled={loadingCategories}>
+                        <SelectValue placeholder={loadingCategories ? "Loading..." : "Select a category"} />
+                      </SelectTrigger>
                       <SelectContent>
                         {categories.map(cat => (
                           <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>

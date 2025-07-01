@@ -4,7 +4,7 @@
 import type { Category } from '@/types';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, onSnapshot, query, orderBy, getDocs, writeBatch, doc } from 'firebase/firestore';
+import { collection, addDoc, onSnapshot, query, orderBy, writeBatch, doc } from 'firebase/firestore';
 import { useAuth } from './AuthContext';
 
 interface CategoryContextType {
@@ -23,57 +23,49 @@ const DEFAULT_CATEGORIES = [
 export const CategoryProvider = ({ children }: { children: ReactNode }) => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-  const { user, loadingAuth } = useAuth(); // Get user and auth loading state
+  const { user } = useAuth();
 
   useEffect(() => {
-    // This listener fetches categories for all users.
     const categoriesCollectionRef = collection(db, "categories");
     const q = query(categoriesCollectionRef, orderBy("name"));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
+
+    const unsubscribe = onSnapshot(q, async (snapshot) => {
         const categoriesData = snapshot.docs.map(doc => ({
             id: doc.id,
             name: doc.data().name
         })) as Category[];
+        
         setCategories(categoriesData);
-        setLoading(false);
+
+        // Seeding logic: if the database is empty and an admin is logged in, seed the default categories.
+        if (snapshot.empty && user?.isAdmin) {
+            console.log("Admin detected and no categories found. Seeding default categories...");
+            setLoading(true); // Keep loading until seeding is done
+            const batch = writeBatch(db);
+            DEFAULT_CATEGORIES.forEach(name => {
+                const docRef = doc(collection(db, 'categories')); // Firestore generates ID
+                batch.set(docRef, { name });
+            });
+            try {
+                await batch.commit();
+                console.log("Default categories have been seeded.");
+                // The onSnapshot listener will automatically be called again with the new data,
+                // which will then set loading to false.
+            } catch (e) {
+                console.error("Error seeding categories:", e);
+                setLoading(false); // Stop loading on error
+            }
+        } else {
+            setLoading(false);
+        }
     }, (error) => {
         console.error("Error fetching categories:", error);
         setLoading(false);
     });
 
-    // This function seeds missing categories, but only runs if an admin is logged in.
-    const seedInitialCategories = async () => {
-        // Wait for auth to be resolved and check if user is an admin.
-        if (!loadingAuth && user?.isAdmin) {
-            const existingCategoriesSnapshot = await getDocs(query(categoriesCollectionRef));
-            const existingCategoryNames = new Set(existingCategoriesSnapshot.docs.map(doc => doc.data().name));
-            
-            const missingCategories = DEFAULT_CATEGORIES.filter(name => !existingCategoryNames.has(name));
-
-            if (missingCategories.length > 0) {
-                console.log("Admin detected. Seeding missing default categories:", missingCategories.join(", "));
-                const batch = writeBatch(db);
-                missingCategories.forEach(name => {
-                    const docRef = doc(collection(db, 'categories')); // Firestore generates ID
-                    batch.set(docRef, { name });
-                });
-                try {
-                    await batch.commit();
-                    console.log("Missing default categories have been seeded.");
-                } catch (e) {
-                    console.error("Error seeding categories:", e); // Log potential permission error
-                }
-            }
-        }
-    };
-    
-    seedInitialCategories();
-
     // Cleanup the listener on unmount
-    return () => {
-        unsubscribe();
-    };
-  }, [user, loadingAuth]); // Rerun this effect when the user's auth state changes
+    return () => unsubscribe();
+  }, [user]); // Re-run when user auth state changes
 
   const addCategory = async (name: string) => {
     const trimmedCategoryName = name.trim();
