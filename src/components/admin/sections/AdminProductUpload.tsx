@@ -59,12 +59,14 @@ export default function AdminProductUpload() {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   
-  // This hook ensures the category is correctly set on load.
   useEffect(() => {
+    // This hook ensures a default category is selected once categories are loaded.
+    // It will only set the category if one isn't already selected, preventing overrides.
     if (!loadingCategories && categories.length > 0 && !productCategory) {
       setProductCategory(categories[0].name);
     }
-  }, [categories, loadingCategories]);
+  }, [categories, loadingCategories, productCategory]);
+
 
   const productNames = Array.from(new Set(products.map(p => p.name)));
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
@@ -424,45 +426,54 @@ export default function AdminProductUpload() {
               <Card className="shadow-md">
                 <CardHeader><CardTitle className="text-xl font-headline">Category</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                  <div>
-                    <Label htmlFor="productCategory" className="font-medium">Product Category</Label>
-                    <Select name="productCategory" value={productCategory} onValueChange={setProductCategory} required>
-                      <SelectTrigger id="productCategory" className="mt-1" disabled={loadingCategories}>
-                        <SelectValue placeholder={loadingCategories ? "Loading..." : "Select a category"} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map(cat => (
-                          <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <AlertDialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
-                    <AlertDialogTrigger asChild>
-                      <Button type="button" variant="outline" className="w-full">Add Category</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Add a New Category</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Enter the name for the new product category you want to create.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <div className="py-2">
-                          <Label htmlFor="new-category-name" className="sr-only">New Category Name</Label>
-                          <Input 
-                            id="new-category-name"
-                            value={newCategoryName}
-                            onChange={(e) => setNewCategoryName(e.target.value)}
-                            placeholder="e.g., Winter Wear"
-                          />
+                   <AlertDialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+                      <div>
+                        <Label htmlFor="productCategory" className="font-medium">Product Category</Label>
+                        <Select 
+                          name="productCategory" 
+                          value={productCategory} 
+                          onValueChange={(value) => {
+                              if (value === 'add-new-category') {
+                                  setIsCategoryDialogOpen(true);
+                              } else {
+                                  setProductCategory(value);
+                              }
+                          }}
+                          required
+                        >
+                          <SelectTrigger id="productCategory" className="mt-1" disabled={loadingCategories}>
+                            <SelectValue placeholder={loadingCategories ? "Loading..." : "Select a category"} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {categories.map(cat => (
+                              <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                            ))}
+                             <SelectItem value="add-new-category" className="text-primary hover:bg-primary/10">Add New...</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleAddCategory}>Add Category</AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Add a New Category</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Enter the name for the new product category you want to create.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <div className="py-2">
+                            <Label htmlFor="new-category-name" className="sr-only">New Category Name</Label>
+                            <Input 
+                              id="new-category-name"
+                              value={newCategoryName}
+                              onChange={(e) => setNewCategoryName(e.target.value)}
+                              placeholder="e.g., Winter Wear"
+                            />
+                        </div>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel onClick={() => setProductCategory(categories[0]?.name || '')}>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={handleAddCategory}>Add Category</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                   </AlertDialog>
                 </CardContent>
               </Card>
             </div>
