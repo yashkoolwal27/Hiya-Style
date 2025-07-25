@@ -59,10 +59,15 @@ export default function AdminProductUpload() {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   
-  // Effect to set the default category once the list is loaded
+  // This hook ensures the category is correctly set on load or when new categories are added.
   useEffect(() => {
+    // If categories are loaded and no category is currently selected, set the first one as default.
     if (!loadingCategories && categories.length > 0 && !productCategory) {
       setProductCategory(categories[0].name);
+    }
+    // If a category was selected, but it no longer exists (e.g., deleted), reset to the first available one.
+    if (productCategory && !categories.some(c => c.name === productCategory)) {
+        setProductCategory(categories[0]?.name || '');
     }
   }, [categories, loadingCategories, productCategory]);
 
