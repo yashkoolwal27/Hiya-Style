@@ -21,7 +21,6 @@ import { useProducts } from '@/context/ProductContext';
 import { useCategories } from '@/context/CategoryContext';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 
 
@@ -35,7 +34,7 @@ const predefinedColorsList = [
 export default function AdminProductUpload() {
   const { toast } = useToast();
   const { products, addProduct } = useProducts();
-  const { categories, addCategory, loading: loadingCategories } = useCategories();
+  const { categories, loading: loadingCategories } = useCategories();
   
   // State for form fields
   const [productName, setProductName] = useState<string>('');
@@ -56,8 +55,6 @@ export default function AdminProductUpload() {
   
   // State for UI components
   const [isComboboxOpen, setIsComboboxOpen] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   
   useEffect(() => {
     // This hook ensures a default category is selected once categories are loaded.
@@ -112,24 +109,6 @@ export default function AdminProductUpload() {
       setIsGeneratingDescription(false);
     }
   };
-
-  const handleAddCategory = async () => {
-    const trimmedCategoryName = newCategoryName.trim();
-    if (!trimmedCategoryName) {
-      toast({ title: "Category Name Required", description: "Please enter a name for the new category.", variant: "destructive"});
-      return;
-    }
-    try {
-      await addCategory(trimmedCategoryName);
-      toast({ title: "Category Added", description: `Category "${trimmedCategoryName}" has been successfully added.`});
-      setProductCategory(trimmedCategoryName); // Immediately select the new category
-      setNewCategoryName("");
-      setIsCategoryDialogOpen(false);
-    } catch (error) {
-       console.error("Failed to add category:", error);
-       toast({ title: "Error", description: "Failed to add new category.", variant: "destructive"});
-    }
-  }
 
   const resetForm = (form: HTMLFormElement) => {
     form.reset();
@@ -426,54 +405,24 @@ export default function AdminProductUpload() {
               <Card className="shadow-md">
                 <CardHeader><CardTitle className="text-xl font-headline">Category</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                   <AlertDialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
-                      <div>
-                        <Label htmlFor="productCategory" className="font-medium">Product Category</Label>
-                        <Select 
-                          name="productCategory" 
-                          value={productCategory} 
-                          onValueChange={(value) => {
-                              if (value === 'add-new-category') {
-                                  setIsCategoryDialogOpen(true);
-                              } else {
-                                  setProductCategory(value);
-                              }
-                          }}
-                          required
-                        >
-                          <SelectTrigger id="productCategory" className="mt-1" disabled={loadingCategories}>
-                            <SelectValue placeholder={loadingCategories ? "Loading..." : "Select a category"} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categories.map(cat => (
-                              <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
-                            ))}
-                             <SelectItem value="add-new-category" className="text-primary hover:bg-primary/10">Add New...</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Add a New Category</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Enter the name for the new product category you want to create.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <div className="py-2">
-                            <Label htmlFor="new-category-name" className="sr-only">New Category Name</Label>
-                            <Input 
-                              id="new-category-name"
-                              value={newCategoryName}
-                              onChange={(e) => setNewCategoryName(e.target.value)}
-                              placeholder="e.g., Winter Wear"
-                            />
-                        </div>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel onClick={() => setProductCategory(categories[0]?.name || '')}>Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={handleAddCategory}>Add Category</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                   </AlertDialog>
+                    <div>
+                      <Label htmlFor="productCategory" className="font-medium">Product Category</Label>
+                      <Select 
+                        name="productCategory" 
+                        value={productCategory} 
+                        onValueChange={setProductCategory}
+                        required
+                      >
+                        <SelectTrigger id="productCategory" className="mt-1" disabled={loadingCategories}>
+                          <SelectValue placeholder={loadingCategories ? "Loading..." : "Select a category"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map(cat => (
+                            <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                 </CardContent>
               </Card>
             </div>
