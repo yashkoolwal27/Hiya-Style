@@ -59,17 +59,12 @@ export default function AdminProductUpload() {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   
-  // This hook ensures the category is correctly set on load or when new categories are added.
+  // This hook ensures the category is correctly set on load.
   useEffect(() => {
-    // If categories are loaded and no category is currently selected, set the first one as default.
     if (!loadingCategories && categories.length > 0 && !productCategory) {
       setProductCategory(categories[0].name);
     }
-    // If a category was selected, but it no longer exists (e.g., deleted), reset to the first available one.
-    if (productCategory && !categories.some(c => c.name === productCategory)) {
-        setProductCategory(categories[0]?.name || '');
-    }
-  }, [categories, loadingCategories, productCategory]);
+  }, [categories, loadingCategories]);
 
   const productNames = Array.from(new Set(products.map(p => p.name)));
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
