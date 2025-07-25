@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Product } from '@/types';
@@ -41,11 +42,10 @@ export default function AdminProductLeaderboard() {
                   width={50}
                   height={60}
                   className="rounded-md object-cover aspect-[3/4]"
-                  data-ai-hint={`${product.category} ${product.colors[0] || ''}`}
+                  data-ai-hint={`${product.name.substring(0,10)} product`}
                 />
                 <div className="flex-grow">
                   <Link href={`/products/${product.id}`} className="font-medium hover:text-primary">{product.name}</Link>
-                  <p className="text-xs text-muted-foreground">{product.category}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-accent">{product.mockSalesCount} sold</p>

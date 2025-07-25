@@ -7,28 +7,15 @@ import Image from 'next/image';
 import { ArrowRight, PlayCircle } from 'lucide-react';
 import { useProducts } from '@/context/ProductContext';
 import CampaignCard from '@/components/products/CampaignCard';
-import { useState, useMemo } from 'react';
-import { useCategories } from '@/context/CategoryContext';
+import { useMemo } from 'react';
 
 export default function HomePage() {
   const { products } = useProducts();
-  const { categories } = useCategories();
-
-  const campaignCategories = useMemo(() => {
-    const categoryNames = categories.map(c => c.name);
-    return ["All Category", ...categoryNames];
-  }, [categories]);
-
-  const [activeCategory, setActiveCategory] = useState("All Category");
 
   const campaignProducts = useMemo(() => {
-    if (activeCategory === "All Category") {
-      // Show a mix of up to 8 products for the "All Category" tab.
-      return products.slice(0, 8);
-    }
-    // Filter by the active category name, case-insensitive.
-    return products.filter(p => p.category.toLowerCase() === activeCategory.toLowerCase());
-  }, [products, activeCategory]);
+    // Show a mix of up to 8 products.
+    return products.slice(0, 8);
+  }, [products]);
 
 
   return (
@@ -51,21 +38,8 @@ export default function HomePage() {
       {products.length > 0 && (
         <section className="container mx-auto px-4">
           <div className="flex flex-col items-center text-center mb-8 md:mb-12">
-            <div className="border-b-2 border-primary mb-4">
-              <div className="flex flex-wrap justify-center -mb-px">
-                {campaignCategories.map((category) => (
-                  <Button
-                    key={category}
-                    variant="ghost"
-                    onClick={() => setActiveCategory(category)}
-                    className={`py-2 px-4 text-sm md:text-base font-semibold rounded-none ${activeCategory === category ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'}`}
-                  >
-                    {category.toUpperCase()}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold mt-2">Featured Campaigns</h2>
+            <h2 className="text-3xl md:text-4xl font-bold mt-2">Featured Products</h2>
+            <p className="text-muted-foreground mt-1">Discover our latest arrivals and top picks.</p>
           </div>
           
           {campaignProducts.length > 0 ? (
@@ -75,8 +49,8 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-10">
-              <p className="text-muted-foreground">No products found in the "{activeCategory}" category.</p>
+             <div className="text-center py-10">
+              <p className="text-muted-foreground">No products found. Check back soon!</p>
             </div>
           )}
 

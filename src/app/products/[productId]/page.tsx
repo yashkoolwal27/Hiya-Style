@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -48,7 +49,7 @@ export default function ProductDetailPage({ params }: { params: { productId: str
     );
   }
   
-  const relatedProducts = products.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
+  const relatedProducts = products.filter(p => p.id !== product.id).slice(0, 4);
 
 
   const handleAddToCart = () => {
@@ -104,7 +105,7 @@ export default function ProductDetailPage({ params }: { params: { productId: str
                 layout="fill"
                 objectFit="cover"
                 className="transition-opacity duration-300"
-                data-ai-hint={`${product.category} ${product.colors[0] || ''} detail`}
+                data-ai-hint={`${product.name.substring(0,10)} ${product.colors[0] || ''} detail`}
               />
             </div>
             {product.images.length > 1 && (
@@ -123,7 +124,6 @@ export default function ProductDetailPage({ params }: { params: { productId: str
           {/* Product Details */}
           <div className="p-6 md:p-8 flex flex-col justify-center">
             <h1 className="text-3xl md:text-4xl font-headline font-bold mb-2">{product.name}</h1>
-            <p className="text-muted-foreground text-sm mb-4">{product.category}</p>
             
             <div className="flex items-center mb-4">
               {product.reviews.length > 0 && (

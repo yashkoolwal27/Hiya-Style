@@ -8,7 +8,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import AuthGuard from '@/components/layout/AuthGuard';
 import { ProductProvider } from '@/context/ProductContext';
 import { OrderProvider } from '@/context/OrderContext';
-import { CategoryProvider } from '@/context/CategoryContext';
 import AppWrapper from '@/components/layout/AppWrapper';
 
 export const metadata: Metadata = {
@@ -32,7 +31,6 @@ export default function RootLayout({
         <AuthProvider>
           <OrderProvider>
             <ProductProvider>
-              <CategoryProvider>
                 <WishlistProvider>
                   <CartProvider>
                     <AppWrapper>
@@ -45,7 +43,6 @@ export default function RootLayout({
                     <Toaster />
                   </CartProvider>
                 </WishlistProvider>
-              </CategoryProvider>
             </ProductProvider>
           </OrderProvider>
         </AuthProvider>

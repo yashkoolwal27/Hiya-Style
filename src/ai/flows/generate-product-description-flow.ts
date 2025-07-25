@@ -48,7 +48,12 @@ const generateProductDescriptionFlow = ai.defineFlow(
     outputSchema: GenerateProductDescriptionOutputSchema,
   },
   async (input) => {
-    const {output} = await prompt(input);
+    // Provide a default category if it's missing, since the UI no longer has it.
+    const promptInput = {
+      ...input,
+      productCategory: input.productCategory || 'clothing',
+    };
+    const {output} = await prompt(promptInput);
     return output!;
   }
 );

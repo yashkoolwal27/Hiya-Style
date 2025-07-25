@@ -2,11 +2,9 @@
 'use client'; // Make this a Client Component
 
 import ProductCard from '@/components/products/ProductCard';
-import { categories } from '@/data/mock-data';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { FilterIcon, SearchIcon } from 'lucide-react';
+import { SearchIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation'; // Import useSearchParams
 import { useProducts } from '@/context/ProductContext';
 
@@ -14,12 +12,9 @@ export default function ProductsPage() {
   const { products } = useProducts();
   const searchParams = useSearchParams(); // Use the hook
   const query = searchParams.get('query') || '';
-  const selectedCategory = searchParams.get('category') || 'all';
 
   const filteredProducts = products.filter(product => {
-    const matchesQuery = query ? product.name.toLowerCase().includes(query.toLowerCase()) || product.description.toLowerCase().includes(query.toLowerCase()) : true;
-    const matchesCategory = selectedCategory !== 'all' ? product.category === selectedCategory : true;
-    return matchesQuery && matchesCategory;
+    return query ? product.name.toLowerCase().includes(query.toLowerCase()) || product.description.toLowerCase().includes(query.toLowerCase()) : true;
   });
 
   return (
@@ -30,31 +25,17 @@ export default function ProductsPage() {
       </header>
       
       <div className="bg-card p-4 rounded-lg shadow mb-8">
-        <form method="GET" action="/products">
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-4 items-end">
-            <div>
-              <label htmlFor="search" className="block text-sm font-medium text-foreground mb-1">Search</label>
-              <div className="relative">
-                <Input type="text" name="query" id="search" placeholder="Search products..." defaultValue={query} className="pl-10"/>
-                <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              </div>
+        <form method="GET" action="/products" className="flex items-end gap-4">
+          <div className="flex-grow">
+            <label htmlFor="search" className="block text-sm font-medium text-foreground mb-1">Search Products</label>
+            <div className="relative">
+              <Input type="text" name="query" id="search" placeholder="Search by name or description..." defaultValue={query} className="pl-10"/>
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             </div>
-            <div>
-              <label htmlFor="category" className="block text-sm font-medium text-foreground mb-1">Category</label>
-              <Select name="category" defaultValue={selectedCategory}>
-                <SelectTrigger id="category">
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" className="w-full md:w-auto self-end">
-              <FilterIcon className="mr-2 h-4 w-4" /> Apply Filters
-            </Button>
           </div>
+          <Button type="submit" className="self-end">
+            <SearchIcon className="mr-2 h-4 w-4" /> Search
+          </Button>
         </form>
       </div>
 
@@ -67,7 +48,7 @@ export default function ProductsPage() {
       ) : (
         <div className="text-center py-12">
           <p className="text-xl text-muted-foreground">No products found matching your criteria.</p>
-          <p className="mt-2">Try adjusting your filters or search terms.</p>
+          <p className="mt-2">Try adjusting your search terms.</p>
         </div>
       )}
     </div>

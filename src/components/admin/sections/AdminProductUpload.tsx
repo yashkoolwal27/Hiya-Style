@@ -11,14 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Image from 'next/image';
 import { PackagePlus, Save, CheckCircle, ImagePlus, UploadCloud, Wand2, Loader2, ChevronsUpDown, Check, X } from 'lucide-react';
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { generateProductDescription } from '@/ai/flows/generate-product-description-flow';
 import { storage } from '@/lib/firebase';
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { Progress } from "@/components/ui/progress";
 import { useProducts } from '@/context/ProductContext';
-import { useCategories } from '@/context/CategoryContext';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from '@/lib/utils';
@@ -34,12 +33,10 @@ const predefinedColorsList = [
 export default function AdminProductUpload() {
   const { toast } = useToast();
   const { products, addProduct } = useProducts();
-  const { categories, loading: loadingCategories } = useCategories();
   
   // State for form fields
   const [productName, setProductName] = useState<string>('');
   const [productDescription, setProductDescription] = useState<string>('');
-  const [productCategory, setProductCategory] = useState<string>('');
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedGender, setSelectedGender] = useState<'Men' | 'Woman' | 'Unisex' | null>(null);
@@ -56,15 +53,6 @@ export default function AdminProductUpload() {
   // State for UI components
   const [isComboboxOpen, setIsComboboxOpen] = useState(false);
   
-  useEffect(() => {
-    // This hook ensures a default category is selected once categories are loaded.
-    // It will only set the category if one isn't already selected, preventing overrides.
-    if (!loadingCategories && categories.length > 0 && !productCategory) {
-      setProductCategory(categories[0].name);
-    }
-  }, [categories, loadingCategories, productCategory]);
-
-
   const productNames = Array.from(new Set(products.map(p => p.name)));
   const predefinedSizes = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"];
 
@@ -93,13 +81,14 @@ export default function AdminProductUpload() {
   };
 
   const handleGenerateDescription = async () => {
-    if (!productName || !productCategory) {
-      toast({ title: "Missing Information", description: "Please enter a product name and select a category first.", variant: "destructive" });
+    if (!productName) {
+      toast({ title: "Missing Information", description: "Please enter a product name first.", variant: "destructive" });
       return;
     }
     setIsGeneratingDescription(true);
     try {
-      const result = await generateProductDescription({ productName, productCategory });
+      // Note: productCategory is removed from input
+      const result = await generateProductDescription({ productName, productCategory: 'clothing' });
       setProductDescription(result.description);
       toast({ title: "Description Generated", description: "AI has drafted a product description." });
     } catch (error) {
@@ -114,7 +103,6 @@ export default function AdminProductUpload() {
     form.reset();
     setProductName('');
     setProductDescription('');
-    setProductCategory(categories[0]?.name || '');
     setSelectedSizes([]);
     setSelectedColors([]);
     setSelectedGender(null);
@@ -137,10 +125,6 @@ export default function AdminProductUpload() {
       toast({ title: "Submission Error", description: "At least one product color is required.", variant: "destructive" });
       return;
     }
-    if (!productCategory) {
-      toast({ title: "Submission Error", description: "Product category is required.", variant: "destructive" });
-      return;
-    }
 
     const processProductCreation = async (imageUrls: string[]) => {
         // Omit `id` as Firestore will generate it.
@@ -149,7 +133,6 @@ export default function AdminProductUpload() {
           description: productDescription,
           price: parseFloat(formData.get('basePrice') as string) || 0,
           stock: parseInt(formData.get('productStock') as string) || 0,
-          category: productCategory,
           images: imageUrls,
           sizes: selectedSizes,
           colors: selectedColors,
@@ -295,7 +278,7 @@ export default function AdminProductUpload() {
                   <div>
                     <div className="flex justify-between items-center">
                       <Label htmlFor="productDescription" className="font-medium">Description</Label>
-                      <Button type="button" variant="ghost" size="sm" onClick={handleGenerateDescription} disabled={isGeneratingDescription || !productName || !productCategory} className="text-xs">
+                      <Button type="button" variant="ghost" size="sm" onClick={handleGenerateDescription} disabled={isGeneratingDescription || !productName} className="text-xs">
                         {isGeneratingDescription ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4 text-accent" />}
                         Generate with AI
                       </Button>
@@ -399,30 +382,6 @@ export default function AdminProductUpload() {
                         <Progress value={uploadProgress} className="w-full h-2" />
                     </div>
                   )}
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-md">
-                <CardHeader><CardTitle className="text-xl font-headline">Category</CardTitle></CardHeader>
-                <CardContent className="space-y-3">
-                    <div>
-                      <Label htmlFor="productCategory" className="font-medium">Product Category</Label>
-                      <Select 
-                        name="productCategory" 
-                        value={productCategory} 
-                        onValueChange={setProductCategory}
-                        required
-                      >
-                        <SelectTrigger id="productCategory" className="mt-1" disabled={loadingCategories}>
-                          <SelectValue placeholder={loadingCategories ? "Loading..." : "Select a category"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {categories.map(cat => (
-                            <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
                 </CardContent>
               </Card>
             </div>

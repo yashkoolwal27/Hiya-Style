@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -21,7 +22,7 @@ export default function CampaignCard({ product }: CampaignCardProps) {
               layout="fill"
               objectFit="cover"
               className="transition-transform duration-300 group-hover:scale-105"
-              data-ai-hint={`${product.category} tshirt`}
+              data-ai-hint={`${product.name.substring(0,10)} tshirt`}
             />
           </div>
           <h3 className="font-semibold text-foreground truncate" title={product.name}>{product.name}</h3>

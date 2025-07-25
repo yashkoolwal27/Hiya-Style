@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -50,7 +51,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             layout="fill"
             objectFit="cover"
             className="transition-transform duration-300 group-hover:scale-105"
-            data-ai-hint={`${product.category} ${product.colors[0] || ''}`}
+            data-ai-hint={`${product.name.substring(0,10)} ${product.colors[0] || ''}`}
           />
            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
              <Button variant="outline" size="sm" className="bg-background/80 text-foreground">
@@ -65,7 +66,6 @@ export default function ProductCard({ product }: ProductCardProps) {
             {product.name}
           </Link>
         </CardTitle>
-        <p className="text-sm text-muted-foreground mb-2">{product.category}</p>
         <p className="text-xl font-semibold text-primary">₹{product.price.toFixed(2)}</p>
       </CardContent>
       <CardFooter className="p-4 pt-0 flex gap-2">

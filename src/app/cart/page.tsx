@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCart } from '@/context/CartContext';
@@ -113,7 +114,7 @@ export default function CartPage() {
                     width={100}
                     height={120}
                     className="rounded-md object-cover aspect-[3/4]"
-                    data-ai-hint={`${item.category} ${item.colors[0] || ''}`}
+                    data-ai-hint={`${item.name.substring(0,10)} ${item.colors[0] || ''}`}
                   />
                 </Link>
                 <div className="flex-grow">
