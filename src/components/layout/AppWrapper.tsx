@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 export default function AppWrapper({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // Hide Navbar and Footer on authentication pages and the admin panel (which has its own nav)
-  const showNavAndFooter = !pathname.startsWith('/account') && !pathname.startsWith('/admin');
+  const showNavAndFooter = !pathname.startsWith('/account') && !pathname.startsWith('/admin') && !pathname.startsWith('/checkout');
 
   return (
     <>

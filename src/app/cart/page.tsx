@@ -11,24 +11,19 @@ import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import type { MockAdminOrder } from '@/types';
-import { useProducts } from '@/context/ProductContext';
-import { useOrders } from '@/context/OrderContext';
 import { useRouter } from 'next/navigation';
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, clearCart } = useCart();
   const { user } = useAuth();
   const { toast } = useToast();
-  const { updateProductSales } = useProducts();
-  const { addOrder } = useOrders();
   const router = useRouter();
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const estimatedTax = subtotal * 0.08; // Example 8% tax
   const total = subtotal + estimatedTax;
 
-  const handleProceedToCheckout = async () => {
+  const handleProceedToCheckout = () => {
     if (!user) {
       toast({
         title: "Login Required",
@@ -47,37 +42,8 @@ export default function CartPage() {
       });
       return;
     }
-
-    // Create a new mock admin order
-    const newOrder: Omit<MockAdminOrder, 'id'> = {
-      customerId: user.id, // Link order to user ID
-      customerName: user.name || 'N/A',
-      customerEmail: user.email,
-      date: new Date().toISOString(), // Use ISO string for Firestore
-      total: total,
-      items: cart.map(item => ({ name: item.name, quantity: item.quantity })),
-      status: 'Pending',
-      shippingAddress: user.address || '123 Mockingbird Lane', // Placeholder if user has no address
-    };
-
-    // Add to global mock orders via context (which now writes to Firestore)
-    await addOrder(newOrder);
-
-    // Update mockSalesCount for products in Firestore
-    const salesUpdatePromises = cart.map(cartItem => 
-      updateProductSales(cartItem.id, cartItem.quantity)
-    );
-    await Promise.all(salesUpdatePromises);
-
-
-    clearCart(); // Clear the user's cart
-
-    toast({
-      title: "Order Placed",
-      description: `Your order has been submitted and is pending confirmation. It will appear in your account shortly.`,
-    });
-
-    router.push('/account'); 
+    
+    router.push('/checkout');
   };
 
 
