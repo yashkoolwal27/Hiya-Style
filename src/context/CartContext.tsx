@@ -2,7 +2,7 @@
 'use client';
 
 import type { CartItem, Product } from '@/types';
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useToast } from "@/hooks/use-toast";
 
 interface CartContextType {
@@ -27,11 +27,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
       if (existingItemIndex > -1) {
         const updatedCart = [...prevCart];
-        updatedCart[existingItemIndex].quantity += quantity;
-        if (updatedCart[existingItemIndex].quantity > product.stock) {
+        const newQuantity = updatedCart[existingItemIndex].quantity + quantity;
+
+        if (newQuantity > product.stock) {
             updatedCart[existingItemIndex].quantity = product.stock;
             toast({ title: "Stock limit reached", description: `Cannot add more than ${product.stock} items.`, variant: "destructive" });
         } else {
+            updatedCart[existingItemIndex].quantity = newQuantity;
             toast({ title: "Item updated in cart", description: `${product.name} quantity increased.` });
         }
         return updatedCart;
@@ -47,12 +49,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const removeFromCart = (productId: string, selectedSize: string, selectedColor: string) => {
+    let itemRemovedName: string | undefined;
     setCart((prevCart) => {
-      const itemToRemove = prevCart.find(item => item.id === productId && item.selectedSize === selectedSize && item.selectedColor === selectedColor);
-      if (itemToRemove) {
-          toast({ title: "Item removed", description: `${itemToRemove.name} has been removed from your cart.`, variant: "destructive" });
+      const newCart = prevCart.filter(item => {
+        if (item.id === productId && item.selectedSize === selectedSize && item.selectedColor === selectedColor) {
+          itemRemovedName = item.name;
+          return false;
+        }
+        return true;
+      });
+      // Only show toast if an item was actually removed
+      if (itemRemovedName) {
+        toast({ title: "Item removed", description: `${itemRemovedName} has been removed from your cart.`, variant: "destructive" });
       }
-      return prevCart.filter(item => !(item.id === productId && item.selectedSize === selectedSize && item.selectedColor === selectedColor));
+      return newCart;
     });
   };
 
@@ -76,9 +86,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     );
   };
 
+  const [shouldClearCart, setShouldClearCart] = React.useState(false);
+
+  useEffect(() => {
+    if (shouldClearCart) {
+      toast({ title: "Cart cleared", description: "All items have been removed from your cart." });
+      setShouldClearCart(false);
+    }
+  }, [shouldClearCart, toast]);
+
   const clearCart = () => {
     setCart([]);
-    toast({ title: "Cart cleared", description: "All items have been removed from your cart." });
+    setShouldClearCart(true);
   };
 
   return (
