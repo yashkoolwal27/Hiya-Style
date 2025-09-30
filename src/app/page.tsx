@@ -8,6 +8,15 @@ import { ArrowRight, PlayCircle } from 'lucide-react';
 import { useProducts } from '@/context/ProductContext';
 import CampaignCard from '@/components/products/CampaignCard';
 import { useMemo } from 'react';
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel"
+import Autoplay from "embla-carousel-autoplay"
 
 export default function HomePage() {
   const { products } = useProducts();
@@ -17,21 +26,75 @@ export default function HomePage() {
     return products.slice(0, 8);
   }, [products]);
 
+  const heroProducts = useMemo(() => {
+    // Use first 5 products for hero banner, or fewer if not available
+    return products.slice(0, 5);
+  }, [products]);
+
 
   return (
     <div className="space-y-16 md:space-y-24">
       {/* Hero Section */}
-      <section className="relative h-[70vh] min-h-[550px] flex items-center justify-center text-center text-white overflow-hidden">
-        <Image
-          src="https://firebasestorage.googleapis.com/v0/b/hiya-style-ai.firebasestorage.app/o/back.png?alt=media&token=f244a77f-c2ab-4feb-9c4a-a00e83b7999b"
-          alt="Fashionable background offer"
-          layout="fill"
-          objectFit="cover"
-          className="z-0"
-          data-ai-hint="fashion sale model"
-          priority
-        />
-        <div className="absolute inset-0 bg-black/50 z-10"></div>
+      <section className="relative -mt-16 md:-mt-24">
+         {heroProducts.length > 0 ? (
+          <Carousel
+            plugins={[
+              Autoplay({
+                delay: 5000,
+              }),
+            ]}
+            className="w-full"
+            opts={{
+              loop: true,
+            }}
+          >
+            <CarouselContent>
+              {heroProducts.map((product) => (
+                <CarouselItem key={product.id}>
+                  <div className="relative h-[70vh] min-h-[550px] w-full">
+                    <Link href={`/products/${product.id}`} className="block h-full w-full">
+                      <Image
+                        src={product.images[0]}
+                        alt={product.name}
+                        layout="fill"
+                        objectFit="cover"
+                        className="z-0"
+                        priority={heroProducts.indexOf(product) === 0} // Prioritize first image
+                        data-ai-hint={`fashion model ${product.name.substring(0,10)}`}
+                      />
+                      <div className="absolute inset-0 bg-black/40 z-10 flex items-center justify-center text-center">
+                        <div className="text-white max-w-2xl px-4">
+                          <h1 className="text-4xl md:text-6xl font-bold font-headline drop-shadow-lg">{product.name}</h1>
+                          <p className="mt-4 text-lg md:text-xl opacity-90 drop-shadow-md">
+                            Discover the new collection
+                          </p>
+                          <Button size="lg" className="mt-8">
+                            Shop Now <ArrowRight className="ml-2 h-5 w-5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20 hidden md:flex" />
+            <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20 hidden md:flex" />
+          </Carousel>
+        ) : (
+          <div className="relative h-[70vh] min-h-[550px] flex items-center justify-center text-center text-white overflow-hidden">
+            <Image
+              src="https://firebasestorage.googleapis.com/v0/b/hiya-style-ai.firebasestorage.app/o/back.png?alt=media&token=f244a77f-c2ab-4feb-9c4a-a00e83b7999b"
+              alt="Fashionable background offer"
+              layout="fill"
+              objectFit="cover"
+              className="z-0"
+              data-ai-hint="fashion sale model"
+              priority
+            />
+            <div className="absolute inset-0 bg-black/50 z-10"></div>
+          </div>
+        )}
       </section>
 
       {/* Featured Campaigns Section */}
