@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -46,7 +47,7 @@ export default function Navbar() {
   const logoUrl = "https://firebasestorage.googleapis.com/v0/b/hiya-style-ai.firebasestorage.app/o/logo.png?alt=media&token=1bc09778-3bf3-482e-b2f2-2ccf0502a52f";
 
   return (
-    <header className="bg-card shadow-md">
+    <header className="bg-card shadow-md relative z-50">
       <div className="container mx-auto px-4 py-3 flex items-center justify-between">
         <Link href="/">
           <Image

@@ -35,7 +35,7 @@ export default function HomePage() {
   return (
     <div className="space-y-16 md:space-y-24">
       {/* Hero Section */}
-      <section className="relative -mt-16 md:-mt-24">
+      <section className="relative -mt-16 md:-mt-24 z-0">
          {heroProducts.length > 0 ? (
           <Carousel
             plugins={[
