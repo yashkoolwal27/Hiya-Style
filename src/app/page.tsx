@@ -62,7 +62,7 @@ export default function HomePage() {
                         priority={heroProducts.indexOf(product) === 0} // Prioritize first image
                         data-ai-hint={`fashion model ${product.name.substring(0,10)}`}
                       />
-                      <div className="absolute inset-0 bg-black/40 z-10 flex items-center justify-center text-center">
+                      <div className="absolute inset-0 bg-black/40 z-10 flex items-end justify-center text-center pb-20">
                         <div className="text-white max-w-2xl px-4">
                           <h1 className="text-4xl md:text-6xl font-bold font-headline drop-shadow-lg">{product.name}</h1>
                           <p className="mt-4 text-lg md:text-xl opacity-90 drop-shadow-md">
